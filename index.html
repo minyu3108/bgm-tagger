@@ -325,6 +325,18 @@
     .seg#facetSeg button { padding: 4px 7px; }
     #btnUndo, #btnRedo { display: none; }
   }
+  /* 浮動說明 */
+  .tipwrap { position: relative; display: inline-flex; flex-shrink: 0; }
+  .tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 45; width: 300px; padding: 10px 12px; border-radius: 8px;
+         background: var(--panel2); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--text);
+         font-size: 12px; line-height: 1.65; white-space: normal; text-align: left;
+         opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .12s, transform .12s, visibility 0s .12s; pointer-events: none; }
+  .tip.left { right: auto; left: 0; }
+  .tip { max-width: calc(100vw - 16px); }
+  .tip b { display: block; font-size: 13px; margin-bottom: 4px; }
+  .tip ul { margin: 4px 0 0; padding-left: 16px; color: var(--sub); }
+  .tip li { margin: 2px 0; }
+  .tipwrap:hover .tip, .tipwrap:focus-within .tip { opacity: 1; visibility: visible; transform: none; transition-delay: .15s, .15s, 0s; }
 </style>
 </head>
 <body>
@@ -404,7 +416,19 @@
       <div id="chips"></div>
       <button id="btnCols" class="icon" title="清單顯示的資訊：選擇每一列要顯示哪些資訊和順序"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></button>
       <span class="info" id="listInfo"></span>
-      <button id="btnExport" title="把目前清單匯出成播放器能開的 m3u 播放清單"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>m3u</button>
+      <span class="tipwrap">
+        <button id="btnExport" aria-describedby="tipM3u"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>m3u</button>
+        <span class="tip" id="tipM3u" role="tooltip">
+          <b>匯出 m3u 播放清單</b>
+          把目前清單中的歌曲（照目前的篩選和排序）存成一個播放清單檔。
+          <ul>
+            <li>用 VLC、foobar2000、Windows 媒體播放器等開啟，就會依序播放這些歌。</li>
+            <li>請把檔案放在音樂資料夾裡；有多個資料夾時，放在它們的上一層，播放器才找得到歌。</li>
+            <li>它只記錄歌曲的位置，不包含音樂本身，也不會記錄標籤。</li>
+            <li>例如先用左欄或標籤篩出「戰鬥」再匯出，就是一份戰鬥曲歌單。</li>
+          </ul>
+        </span>
+      </span>
     </div>
     <div id="rows">
       <div class="empty" id="emptyState">
@@ -3094,6 +3118,16 @@
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
   $('btnHelp').onclick = () => $('dlgHelp').showModal();
+  // 浮動說明：依按鈕位置調整，不超出視窗
+  for (const w of document.querySelectorAll('.tipwrap')) {
+    const place = () => {
+      const tip = w.querySelector('.tip'), r = w.getBoundingClientRect(), tw = tip.offsetWidth;
+      const want = Math.max(8, Math.min(r.right - tw, window.innerWidth - tw - 8));   // 盡量靠按鈕右緣，但不超出視窗
+      tip.style.left = (want - r.left) + 'px'; tip.style.right = 'auto';
+    };
+    w.addEventListener('mouseenter', place);
+    w.addEventListener('focusin', place);
+  }
   function renderColsDlg() {
     const sub = state.subCols, cols = state.cols;
     $('colsSub').innerHTML = Object.keys(SUB_DEF).map(k => '<div class="colrow' + (sub.includes(k) ? '' : ' off') + '"><label><input type="checkbox" data-subcol="' + k + '"' + (sub.includes(k) ? ' checked' : '') + '>' + SUB_DEF[k][0] + (SUB_DEF[k][1] ? ' <small>' + SUB_DEF[k][1] + '</small>' : '') + '</label></div>').join('');
