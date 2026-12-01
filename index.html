@@ -86,7 +86,7 @@
   /* 中間：清單 */
   section.list { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .toolbar { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); align-items: center; min-width: 0; }
-  .search { position: relative; flex: 0 1 240px; min-width: 130px; }
+  .search { position: relative; flex: 0 1 240px; min-width: 120px; }
   .search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--sub); }
   .search input { padding-left: 30px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -97,7 +97,7 @@
   #chips { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
   .fchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 4px 1px 9px; border-radius: 12px; background: var(--accentbg); border: 1px solid var(--accent2); color: #cfe3ff; }
   .fchip button { border: none; background: transparent; padding: 0 3px; }
-  .toolbar .info { color: var(--sub); font-size: 12px; white-space: nowrap; margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .toolbar .info { color: var(--sub); font-size: 12px; white-space: nowrap; margin-left: auto; flex-shrink: 0; }
   .toolbar > .seg, .toolbar > button { flex-shrink: 0; }
 
   #rows { flex: 1; overflow-y: auto; position: relative; user-select: none; -webkit-user-select: none; }
@@ -150,7 +150,7 @@
   .insp-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .insp-sub { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .insp-hint { font-size: 13px; color: var(--sub); line-height: 1.6; }
-  .field { display: grid; grid-template-columns: 44px 1fr; gap: 6px; align-items: center; margin-top: 8px; }
+  .field { display: grid; grid-template-columns: 44px 1fr; gap: 6px; align-items: center; margin-top: 6px; }
   .field > label { font-size: 12px; color: var(--sub); }
   .field .seg { width: 100%; }
   .field .seg button { flex: 1; justify-content: center; padding: 3px 0; }
@@ -185,7 +185,7 @@
   .pathbtns { display: flex; gap: 6px; margin-top: 8px; }
   .pathbtns button { flex: 1; justify-content: center; font-size: 12px; padding: 3px 6px; }
   .row.hid .title b, .row.hid .title > span { opacity: .55; text-decoration: line-through; }
-  .feat { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .feat { margin-top: 6px; }
   .feat .fh { font-size: 12px; color: var(--sub); font-weight: 600; margin-bottom: 6px; }
   .feat .fh small { font-weight: 400; color: var(--dim); }
   .fbar { display: grid; grid-template-columns: 44px 1fr 28px; gap: 6px; align-items: center; font-size: 12px; color: var(--sub); margin: 3px 0; }
@@ -243,11 +243,61 @@
   .keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 13px; color: #c9ced8; align-items: center; }
   .miss { max-height: 260px; overflow-y: auto; font-size: 12px; color: var(--sub); background: var(--bg); border-radius: 6px; padding: 8px; margin: 8px 0; }
   .dlg-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 0 18px 16px; }
+  /* 右欄可收合區塊 */
+  .ins-d { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .ins-d > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); font-weight: 600; min-height: 26px; }
+  .ins-d > summary::-webkit-details-marker { display: none; }
+  .ins-d > summary > svg { width: 12px; height: 12px; transition: transform .12s; }
+  .ins-d[open] > summary > svg { transform: rotate(90deg); }
+  .ins-d .sumtxt { font-weight: 400; color: var(--dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ins-d .moods { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; justify-content: flex-end; padding: 2px 0; }
+  .mchip { font-size: 12px; font-weight: 400; padding: 0 8px; height: 22px; border-radius: 11px; border: 1px dashed #4a5160; background: transparent; color: var(--text); gap: 3px; }
+  .mchip svg { width: 11px; height: 11px; }
+  .mchip:hover { border-color: var(--accent); border-style: solid; }
+  .mchip.on { background: var(--accent2); border: 1px solid var(--accent); }
+  .ins-d .pathbtns { margin-top: 6px; }
+
+  /* 視窗變窄（分割畫面）時的版面 */
+  #btnSide, #btnInsp { display: none; }
+  @media (max-width: 1150px) {
+    #btnSide { display: inline-flex; }
+    #side { position: fixed; top: 50px; bottom: 58px; left: 0; z-index: 35; width: 250px; transform: translateX(-102%); transition: transform .15s; box-shadow: 6px 0 24px rgba(0,0,0,.5); }
+    body.side-open #side { transform: none; }
+    #insp { width: 290px; }
+    .np { width: 200px; }
+    .toolbar { flex-wrap: wrap; row-gap: 6px; }
+    .search { flex: 1 1 160px; }
+  }
+  @media (max-width: 900px) {
+    .brand, #folderName, #anaState { display: none; }
+    .toolbar .info { margin-left: 0; order: 10; flex-basis: 100%; }
+    .row .chips { max-width: 30%; }
+    .row .dur { display: none; }
+    footer#playerBar { gap: 10px; padding: 0 10px; }
+    .np { width: 140px; }
+  }
+  @media (max-width: 760px) {
+    #btnInsp { display: inline-flex; }
+    #insp { position: fixed; top: 50px; bottom: 58px; right: 0; z-index: 35; width: min(330px, 94vw); transform: translateX(102%); transition: transform .15s; box-shadow: -6px 0 24px rgba(0,0,0,.5); }
+    body.insp-open #insp { transform: none; }
+    .vol { display: none; }
+    .row .catb { display: none; }
+    .row .chips { max-width: 38%; }
+    #saveState { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+    header.top { gap: 4px; padding: 0 8px; }
+    #btnDownloadTags { padding: 4px 8px; }
+  }
+  @media (max-width: 520px) {
+    .np { display: none; }
+    .seg#facetSeg button { padding: 4px 7px; }
+    #btnUndo, #btnRedo { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <header class="top">
+  <button class="icon ghost" id="btnSide" title="分類與來源"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="brand">BGM／音效 標籤工具</div>
   <div class="menuwrap" id="addWrap">
     <button id="btnAdd" class="primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>加入</button>
@@ -263,6 +313,7 @@
   <span id="anaState"></span>
   <span id="saveState"></span>
   <button id="btnDownloadTags" class="warn" style="display:none" title="相容模式或唯讀資料夾需手動下載標籤檔">下載標籤檔</button>
+  <button class="ghost" id="btnInsp" title="選取的歌曲與標籤"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span id="btnInspTxt">標籤</span></button>
   <button class="icon ghost" id="btnUndo" title="復原（Ctrl＋Z）"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="icon ghost" id="btnRedo" title="重做（Ctrl＋Y）"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <div class="menuwrap" id="setWrap">
@@ -364,7 +415,8 @@
     <ul>
       <li><b>左欄</b>：分類（BGM、音效與底下的群組）與來源資料夾。點一下就只看那一類。</li>
       <li><b>中間</b>：歌曲清單。上方可切換「清單／資料夾／作者／專輯」的檢視方式。</li>
-      <li><b>右欄</b>：目前選取的歌曲。在這裡設定類別、群組、標題／作者／專輯，以及貼標籤。</li>
+      <li><b>右欄</b>：目前選取的歌曲。在這裡設定類別、群組，以及貼標籤；「資訊」和「聲音」可以點標題收合或展開。</li>
+      <li>視窗較窄（例如分割畫面）時，左欄會收到左上角的 ☰，右欄收到右上角的「標籤」按鈕，點一下滑出，點旁邊就收回。</li>
     </ul>
     <h4>選取</h4>
     <ul>
@@ -392,7 +444,7 @@
     <ul>
       <li>加入歌曲後，工具會在背景分析每首歌中間約 30 秒，算出「激烈度」「明亮度」、BPM 和大小調，右上角會顯示進度。算過的結果會記住，下次不用重算。</li>
       <li>激烈度主要看音量和音符的密集程度；明亮度主要看高頻比例和大小調。兩者都是和你目前這批歌互相比較的結果（0–100），不是絕對值。</li>
-      <li>右欄會依兩者粗略推測情緒（例如激烈又陰暗→緊張），只供參考；BPM 有時會差一倍，大小調也常判斷錯。</li>
+      <li>右欄「聲音」旁會依兩者粗略推測情緒（例如激烈又陰暗→緊張、激烈），點一下就直接加為標籤，沒有這個標籤時會自動建立。只供參考；BPM 有時會差一倍，大小調也常判斷錯。</li>
       <li>清單上方的排序可以改成依激烈度、明亮度、速度或長度，方便快速找到某種感覺的歌。</li>
       <li><b>依聲音推薦</b>：標籤面板中綠線標示的標籤，是和這首聲音最相近、而且你已經貼過標籤的歌所用的標籤，百分比越高越多相近的歌有這個標籤。同一類別裡至少要有 5 首已貼標籤的歌才會出現，貼得越多越準。</li>
       <li>選取未指定類別的歌時，右欄會依長度建議設為 BGM 或音效（短於幾秒算音效，可在 ⚙ 調整），按「套用」即可。</li>
@@ -499,6 +551,7 @@
     sel: new Set(), anchor: -1, focus: -1,
     lastSet: 'bgm', recent: { bgm: [], sfx: [] }, basePaths: {}, showHidden: false,
     dur: new Map(), feat: new Map(), score: new Map(), featCache: {}, anaToken: 0, sortKey: 'name',
+    infoOpen: false, featOpen: false,
     playerMode: 'bottom',
     undo: [], redo: [],
     dirty: false, saveTimer: null, saving: false,
@@ -570,7 +623,7 @@
       localStorage.setItem('bgm-tagger-ui', JSON.stringify({
         catFilter: state.catFilter, facet: state.facet, playerMode: state.playerMode, recent: state.recent, basePaths: state.basePaths,
         autoNext: $('optAutoNext').checked, playNext: $('optPlayNext').checked, vol: $('vol').value,
-        analyze: $('optAnalyze').checked, sfxSec: $('optSfxSec').value, sortKey: state.sortKey,
+        analyze: $('optAnalyze').checked, sfxSec: $('optSfxSec').value, sortKey: state.sortKey, infoOpen: state.infoOpen, featOpen: state.featOpen,
       }));
     } catch (e) {}
   }
@@ -589,6 +642,7 @@
       if (typeof u.analyze === 'boolean') $('optAnalyze').checked = u.analyze;
       if (u.sfxSec) $('optSfxSec').value = u.sfxSec;
       if (['name', 'int', 'bright', 'bpm', 'dur'].includes(u.sortKey)) state.sortKey = u.sortKey;
+      state.infoOpen = !!u.infoOpen; state.featOpen = !!u.featOpen;
     } catch (e) {}
   }
   function persistSources() {
@@ -1686,12 +1740,12 @@
     const pi = pct('int'), pb = pct('bright');
     for (const r of raw) state.score.set(r.f.path, { int: pi(r.int), bright: pb(r.bright), vec: r.vec });
   }
-  function moodGuess(sc) {
-    if (!sc) return '';
+  function moodWords(sc) {
+    if (!sc) return [];
     const hi = sc.int >= 55, lo = sc.int < 45, br = sc.bright >= 50;
-    if (hi) return br ? '激昂、歡快' : '緊張、激烈';
-    if (lo) return br ? '輕鬆、溫暖' : '悲傷、陰暗';
-    return br ? '平和、日常' : '沉穩、略帶憂鬱';
+    if (hi) return br ? ['激昂', '歡快'] : ['緊張', '激烈'];
+    if (lo) return br ? ['輕鬆', '溫暖'] : ['悲傷', '陰暗'];
+    return br ? ['平和', '日常'] : ['沉穩', '憂鬱'];
   }
   // 依聲音推薦：找聲音最相近、已貼標籤的歌（k 近鄰）
   function soundRecs(set, targets) {
@@ -1996,6 +2050,7 @@
     }
     const info = (state.facet !== 'none' ? state.allHeadKeys.length + ' 組・' : '') + state.matchCount + ' / ' + (state.showHidden ? state.files.length - visibleFiles().length : visibleFiles().length) + ' 首' + (state.sel.size ? '・已選 ' + state.sel.size : '');
     $('listInfo').textContent = ready() ? info : '';
+    $('btnInspTxt').textContent = state.sel.size ? '已選 ' + state.sel.size : '標籤';
     placeMini();
   }
 
@@ -2117,6 +2172,12 @@
       '<option value=""' + (gsame === '' ? ' selected' : '') + '>（無群組）</option>' +
       state.data.groups[set].map(g => '<option value="' + esc(g) + '"' + (gsame === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') +
       '<option value="__new">＋ 新增' + SET_LABEL[set] + '群組…</option></select></div>';
+    h += lenSugHtml(t);
+    // 資訊（可收合）
+    const sm = t.length === 1 ? shownMeta(t[0]) : null;
+    const anyEdited = t.some(f => state.data.meta[f.path]);
+    h += '<details class="ins-d" id="dInfo"' + (state.infoOpen ? ' open' : '') + '><summary>' + IC.chev + '資訊<span class="sumtxt">' +
+      (sm ? esc(sm.artist + ' — ' + sm.album) : '標題、作者、專輯') + (anyEdited ? '・已修改' : '') + '</span></summary>';
     for (const k of META_FIELDS) {
       const vals = new Set(t.map(f => shownMeta(f)[k]));
       const mixed = vals.size > 1;
@@ -2124,41 +2185,50 @@
       const ph = mixed ? '（多個不同值，留空表示不修改）' : '';
       h += '<div class="field"><label>' + META_LABEL[k] + '</label><input type="text" data-meta="' + k + '" data-mixed="' + (mixed ? 1 : 0) + '" class="' + (edited ? 'edited' : '') + '" value="' + (mixed ? '' : esc([...vals][0])) + '" placeholder="' + esc(ph) + '"></div>';
     }
-    h += featHtml(t);
     h += '<div class="metabar" id="metaBar"><button class="primary" data-metasave="1" title="Enter">儲存</button><button data-metacancel="1" title="Esc">取消</button></div>';
-    if (t.some(f => state.data.meta[f.path])) h += '<button class="revert" data-metarevert="1">還原為檔案內建的資訊</button>';
+    if (anyEdited) h += '<button class="revert" data-metarevert="1">還原為檔案內建的資訊</button>';
     if (t.every(f => f.src === t[0].src && f.src.kind === 'dir')) {
       h += '<div class="pathbtns"><button data-copydir="1" title="複製後貼到檔案總管的網址列，就能跳到這個資料夾">複製資料夾位置</button>' +
         (t.length === 1 ? '<button data-copyfile="1">複製檔案路徑</button>' : '') + '</div>';
     }
+    h += '</details>';
+    // 聲音特徵（可收合，推測情緒收合時也看得到，可直接點來加標籤）
+    if (t.length === 1) h += featHtml(t[0]);
     return h;
   }
 
-  function featHtml(t) {
-    let h = '';
+  function lenSugHtml(t) {
     const sec = +$('optSfxSec').value || 15;
     const un = t.filter(f => !catOf(f.path) && state.dur.has(f.path));
-    if (un.length) {
-      const sfx = un.filter(f => state.dur.get(f.path) < sec).length, bgm = un.length - sfx;
-      h += '<div class="lensug"><span>依長度建議：' + (sfx ? sfx + ' 首設為<b style="color:var(--sfx)">音效</b>' : '') + (sfx && bgm ? '、' : '') + (bgm ? bgm + ' 首設為<b style="color:#8fc2ff">BGM</b>' : '') + '<br><small>（短於 ' + sec + ' 秒算音效）</small></span><button data-lenapply="1">套用</button></div>';
+    if (!un.length) return '';
+    const sfx = un.filter(f => state.dur.get(f.path) < sec).length, bgm = un.length - sfx;
+    return '<div class="lensug"><span>依長度建議：' + (sfx ? sfx + ' 首設為<b style="color:var(--sfx)">音效</b>' : '') + (sfx && bgm ? '、' : '') + (bgm ? bgm + ' 首設為<b style="color:#8fc2ff">BGM</b>' : '') + '<br><small>（短於 ' + sec + ' 秒算音效）</small></span><button data-lenapply="1">套用</button></div>';
+  }
+  function featHtml(f) {
+    const ft = state.feat.get(f.path), sc = state.score.get(f.path);
+    const words = moodWords(sc);
+    const set = catOf(f.path) || activeSet();
+    const has = tagsOf(f.path);
+    let h = '<details class="ins-d" id="dFeat"' + (state.featOpen ? ' open' : '') + '><summary>' + IC.chev + '聲音';
+    if (words.length) {
+      h += '<span class="moods" title="依聲音推測的情緒，點一下加為標籤">' + words.map(w =>
+        '<button class="mchip' + (has.includes(w) ? ' on' : '') + '" data-mood="' + esc(w) + '" data-set="' + set + '">' + (has.includes(w) ? IC.check : IC.plus) + esc(w) + '</button>').join('') + '</span>';
+    } else {
+      const st = state.feat.has(f.path) ? (ft ? '分析更多歌後顯示' : '無法分析') : ($('optAnalyze').checked ? '分析中…' : '未開啟分析');
+      h += '<span class="sumtxt">' + st + '</span>';
     }
-    if (t.length !== 1) return h;
-    const f = t[0], ft = state.feat.get(f.path), sc = state.score.get(f.path);
-    h += '<div class="feat"><div class="fh">聲音特徵 <small>（和這批歌比較，僅供參考）</small></div>';
+    h += '</summary><div class="feat">';
     if (sc) {
       h += '<div class="fbar"><span>激烈度</span><div class="track"><div class="fill" style="width:' + sc.int + '%"></div></div><b>' + sc.int + '</b></div>';
       h += '<div class="fbar"><span>明亮度</span><div class="track"><div class="fill br" style="width:' + sc.bright + '%"></div></div><b>' + sc.bright + '</b></div>';
-      h += '<div class="fl">推測情緒：<b>' + moodGuess(sc) + '</b></div>';
     }
     const parts = [];
     if (state.dur.has(f.path)) parts.push('長度 <b>' + fmtDur(state.dur.get(f.path)) + '</b>');
     if (ft) parts.push('約 <b>' + ft.bpm + '</b> BPM' + (ft.bpmConf < 0.3 ? '（節奏不明顯）' : ''), '<b>' + (ft.mode > 0 ? '大調' : '小調') + '</b>' + (ft.modeConf < 0.1 ? '（不確定）' : ''));
     if (parts.length) h += '<div class="fl">' + parts.join('・') + '</div>';
-    if (!sc && !ft) {
-      const st = state.feat.has(f.path) ? '這首無法分析（可能是格式不支援或幾乎無聲）' : ($('optAnalyze').checked ? '分析中，請稍候…' : '自動分析已關閉（可在右上角 ⚙ 開啟）');
-      h += '<div class="fl">' + st + '</div>';
-    } else if (ft && !sc) h += '<div class="fl">再多分析幾首後會顯示激烈度與明亮度</div>';
-    h += '</div>';
+    if (sc) h += '<div class="fl" style="color:var(--dim)">數值是和這批歌比較的結果，推測情緒僅供參考</div>';
+    else if (!ft) h += '<div class="fl">' + (state.feat.has(f.path) ? '這首無法分析（可能是格式不支援或幾乎無聲）' : ($('optAnalyze').checked ? '分析中，請稍候…' : '自動分析已關閉（可在右上角 ⚙ 開啟）')) + '</div>';
+    h += '</div></details>';
     return h;
   }
   function applyLenSuggest() {
@@ -2684,6 +2754,15 @@
     if (e.target.closest('[data-metarevert]')) { revertMeta(); return; }
     if (e.target.closest('[data-metasave]')) { saveMeta(); return; }
     if (e.target.closest('[data-lenapply]')) { applyLenSuggest(); return; }
+    const mood = e.target.closest('button[data-mood]');
+    if (mood) {
+      e.preventDefault();                       // 不要觸發收合
+      const w = mood.dataset.mood, set = mood.dataset.set;
+      const isNew = !state.data.tagSets[set].includes(w);
+      if (isNew) addTagName(w, set);
+      if (applyTag(w, set, 'toggle')) { afterChange(false); toast(isNew ? '已新增' + SET_LABEL[set] + '標籤「' + w + '」並套用' : (tagsOf(targetFiles()[0].path).includes(w) ? '已加上「' + w + '」' : '已移除「' + w + '」')); }
+      return;
+    }
     if (e.target.closest('[data-metacancel]')) { lastInspSig = null; renderInspector(true); return; }
     if (e.target.closest('[data-copydir]') || e.target.closest('[data-copyfile]')) {
       const f = targetFiles()[0];
@@ -2715,6 +2794,12 @@
     if (trow) { tagRowClick(trow.dataset.tag, trow.dataset.set); return; }
   });
 
+  $('inspTop').addEventListener('toggle', e => {
+    if (e.target.id === 'dInfo') state.infoOpen = e.target.open;
+    else if (e.target.id === 'dFeat') state.featOpen = e.target.open;
+    else return;
+    saveUi();
+  }, true);
   $('inspTop').addEventListener('focusin', e => {
     const inp = e.target.closest('input[data-meta]');
     if (inp && !inp.classList.contains('dirty')) setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0);
@@ -2769,6 +2854,14 @@
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
   $('btnHelp').onclick = () => $('dlgHelp').showModal();
+  $('btnSide').onclick = e => { e.stopPropagation(); document.body.classList.toggle('side-open'); document.body.classList.remove('insp-open'); };
+  $('btnInsp').onclick = e => { e.stopPropagation(); document.body.classList.toggle('insp-open'); document.body.classList.remove('side-open'); };
+  function openInspOnNarrow() { if (window.matchMedia('(max-width: 760px)').matches) document.body.classList.add('insp-open'); }
+  // 點左右欄以外的地方就收起來（只在窄視窗時有作用）
+  document.addEventListener('mousedown', e => {
+    if (e.target.closest('#side, #btnSide, #insp, #btnInsp, dialog, .menuwrap, #toast')) return;
+    document.body.classList.remove('side-open', 'insp-open');
+  }, true);
   $('msgClose').onclick = () => showMsg('');
   $('search').addEventListener('input', e => {
     state.query = e.target.value;
@@ -2798,7 +2891,7 @@
     if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
     if (mod || e.altKey) return;
-    if (e.key === 'F2') { e.preventDefault(); const i = document.querySelector('#inspTop input[data-meta="title"]'); if (i) { i.focus(); i.select(); } else toast('請先選取歌曲'); return; }
+    if (e.key === 'F2') { e.preventDefault(); if (!state.infoOpen && targetFiles().length) { state.infoOpen = true; lastInspSig = null; renderInspector(true); } openInspOnNarrow(); const i = document.querySelector('#inspTop input[data-meta="title"]'); if (i) { i.focus(); i.select(); } else toast('請先選取歌曲'); return; }
     if (e.key === '/') { e.preventDefault(); $('tagSearch').focus(); return; }
     if (e.key >= '1' && e.key <= '9') {
       if (!targetFiles().length) { toast('請先選取歌曲'); return; }
