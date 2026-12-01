@@ -22,7 +22,7 @@
   select { width: auto; padding: 5px 6px; }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
 
-  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
   #folderName { color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #saveState { margin-left: auto; font-size: 12px; color: var(--sub); white-space: nowrap; }
@@ -43,6 +43,9 @@
   .navitem .key { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
   .navitem .ops { display: none; gap: 2px; }
   .navitem:hover .ops { display: flex; }
+  .srcitem { display: flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 13px; color: var(--sub); }
+  .srcitem .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .srcitem .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
   .addtag { display: flex; gap: 6px; margin-top: 8px; }
   .addtag button { white-space: nowrap; }
 
@@ -60,6 +63,7 @@
   .row .title { flex: 1; min-width: 0; }
   .row .title b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
   .row .title span { display: block; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .row .title span i { font-style: normal; color: #b9c4d6; }
   .catb { font-size: 11px; padding: 0 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid; }
   .catb.bgm { color: #8fc2ff; border-color: #2f5f96; }
   .catb.sfx { color: #f0b184; border-color: #8a5428; }
@@ -72,6 +76,7 @@
   .empty { padding: 60px 20px; text-align: center; color: var(--sub); }
   .empty p { margin: 6px 0; }
   .empty button { margin-top: 14px; padding: 9px 22px; font-size: 15px; }
+  #resumeBox .r { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; }
 
   footer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px; }
   .now { display: flex; align-items: center; gap: 12px; }
@@ -89,7 +94,8 @@
   .hint { color: var(--sub); font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
   .opts { margin-left: auto; display: flex; gap: 14px; }
   .opts label { cursor: pointer; display: flex; align-items: center; gap: 4px; }
-  #toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: #2b3140; border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; display: none; z-index: 20; }
+  #toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: #2b3140; border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; display: none; z-index: 20; max-width: 80vw; }
+  #dropOverlay { position: fixed; inset: 0; background: rgba(20,60,110,.75); display: none; align-items: center; justify-content: center; font-size: 22px; z-index: 30; pointer-events: none; border: 3px dashed var(--accent); }
 
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 560px; width: 90%; }
   dialog::backdrop { background: rgba(0,0,0,.6); }
@@ -102,15 +108,19 @@
 
 <header>
   <h1>BGM／音效 分類標籤工具</h1>
-  <button id="btnPick" class="primary">選擇資料夾</button>
-  <button id="btnCompat" title="選擇資料夾失敗時使用；只能讀取，標籤需手動下載儲存">相容模式（唯讀）</button>
+  <button id="btnPick" class="primary">加入資料夾</button>
+  <button id="btnAddSongs">加入單首歌曲</button>
+  <button id="btnCompat" title="「加入資料夾」失敗時使用；只能讀取，標籤需手動下載儲存">相容模式（唯讀）</button>
   <input type="file" id="compatInput" webkitdirectory multiple style="display:none">
-  <span id="folderName">尚未選擇資料夾</span>
+  <input type="file" id="songInput" multiple accept="audio/*,.flac,.ogg,.opus,.m4a,.aac,.wma" style="display:none">
+  <span id="folderName">尚未加入任何來源</span>
   <span id="saveState"></span>
 </header>
 
 <main>
   <aside id="side">
+    <h2>來源（可一次拖曳多個資料夾或歌曲進來）</h2>
+    <div id="navSources"></div>
     <h2>類別（可把選取的歌曲拖到這裡）</h2>
     <div id="navCats"></div>
     <h2>標籤（可把選取的歌曲拖到標籤上）</h2>
@@ -122,7 +132,8 @@
     <div class="addtag"><button id="btnAddTag" style="flex:1">新增標籤</button></div>
     <h2>其他</h2>
     <div class="addtag" style="flex-direction:column">
-      <button id="btnExport">匯出目前清單為 m3u</button>
+      <button id="btnExport">匯出目前清單為 m3u 播放清單</button>
+      <button id="btnRemoveSongs">從清單移除選取的單首歌曲</button>
       <button id="btnDownloadTags" class="primary" style="display:none">下載標籤檔 bgm-tags.json</button>
       <button id="btnMissing" style="display:none">檢視找不到的檔案</button>
     </div>
@@ -131,17 +142,19 @@
   <section class="list">
     <div id="msg" style="display:none;padding:10px 14px;background:#3a2c14;color:#f1d29a;border-bottom:1px solid var(--line);font-size:13px;white-space:pre-wrap"></div>
     <div class="toolbar">
-      <input type="search" id="search" placeholder="搜尋檔名或路徑…">
+      <input type="search" id="search" placeholder="搜尋檔名、路徑、作者或專輯…">
+      <button id="btnUndo" class="small" title="Ctrl＋Z">復原</button>
+      <button id="btnRedo" class="small" title="Ctrl＋Y">重做</button>
       <span class="info" id="listInfo"></span>
     </div>
     <div id="rows">
       <div class="empty" id="emptyState">
-        <p style="font-size:16px;color:var(--text)">先選擇存放 BGM／音效的資料夾</p>
-        <p>工具會掃描裡面（含子資料夾）的音訊檔，不會修改或移動任何音樂檔。</p>
-        <p>標籤會存在該資料夾內的 <code>bgm-tags.json</code>。</p>
+        <p style="font-size:16px;color:var(--text)">先加入存放 BGM／音效的資料夾或歌曲</p>
+        <p>可按上方按鈕，或直接把資料夾、音訊檔從檔案總管<b>拖進這個視窗</b>（可一次拖多個）。</p>
+        <p>工具不會修改或移動任何音樂檔；標籤存在各資料夾內的 <code>bgm-tags.json</code>。</p>
         <div id="resumeBox" style="display:none;margin-top:16px"></div>
-        <button class="primary" id="btnPick2">選擇資料夾</button>
-        <p id="unsupported" style="color:var(--warn);display:none">這個瀏覽器不支援選取資料夾，請改用 Chrome 或 Edge。</p>
+        <button class="primary" id="btnPick2">加入資料夾</button>
+        <p id="unsupported" style="color:var(--warn);display:none">這個瀏覽器不支援直接存取資料夾，請改用 Chrome 或 Edge，或使用「相容模式」。</p>
       </div>
       <div id="rowsInner"></div>
       <div id="marquee"></div>
@@ -157,7 +170,7 @@
   <div class="tagbar" id="tagbar"><span class="lbl">請先選一首歌</span></div>
   <div class="hint">
     <span><b>單擊</b>播放　<b>Ctrl／Shift＋單擊</b>多選　<b>拖曳空白處</b>框選　<b>Ctrl＋A</b>全選　<b>Esc</b>取消選取</span>
-    <span><b>1–9</b>切換標籤　<b>B／E／U</b>設為 BGM／音效／未指定　<b>空白鍵</b>播放／暫停　<b>↑↓</b>換歌（加 Shift 延伸選取）</span>
+    <span><b>1–9</b>切換標籤　<b>Del</b>清除標籤　<b>B／E／U</b>設為 BGM／音效／未指定　<b>Ctrl＋Z／Y</b>復原／重做　<b>空白鍵</b>播放／暫停　<b>↑↓</b>換歌（加 Shift 延伸選取）</span>
     <span class="opts">
       <label><input type="checkbox" id="optAutoNext" checked>貼標後自動跳下一首（單首時）</label>
       <label><input type="checkbox" id="optPlayNext" checked>播完自動播下一首</label>
@@ -166,13 +179,14 @@
 </footer>
 
 <div id="toast"></div>
+<div id="dropOverlay">放開以加入資料夾／歌曲</div>
 
 <dialog id="dlgMissing">
   <h3>找不到的檔案</h3>
-  <p style="margin:0;color:var(--sub)">這些檔案在 bgm-tags.json 裡有紀錄，但目前資料夾中找不到，可能被改名、移動或刪除。</p>
+  <p style="margin:0;color:var(--sub)">這些檔案有標籤紀錄，但目前清單中找不到，可能被改名、移動或刪除。</p>
   <div class="miss" id="missList"></div>
   <div class="btns">
-    <button id="btnMissClear">從標籤檔移除這些紀錄</button>
+    <button id="btnMissClear">移除這些紀錄</button>
     <button id="btnMissClose">關閉</button>
   </div>
 </dialog>
@@ -183,6 +197,7 @@
 
   const AUDIO_EXT = ['mp3', 'wav', 'flac', 'ogg', 'oga', 'm4a', 'aac', 'opus', 'wma'];
   const TAG_FILE = 'bgm-tags.json';
+  const SONGS_SRC = '單首歌曲';
   const ROW_H = 46;
   const SETS = ['bgm', 'sfx'];
   const SET_LABEL = { bgm: 'BGM', sfx: '音效' };
@@ -195,37 +210,39 @@
   const rowsEl = $('rows'), inner = $('rowsInner'), mq = $('marquee'), player = $('player');
 
   const state = {
-    root: null, ready: false,
-    mode: 'fs',            // 'fs'：直接存取資料夾；'compat'：相容模式（唯讀）
-    dirty: false,          // 相容模式下，標籤有改動但尚未下載
-    folderName: '',
-    files: [],             // { path, name, handle | file }
+    sources: [],           // { id, kind:'dir'|'files', name, handle, writable, compat, hasTagFile, files:[], handles:[] }
+    files: [],             // { path, rel, name, src, handle | file }
     fileMap: new Map(),
+    meta: new Map(),       // path -> { title, artist, album }
+    metaCache: {},         // path|size|mtime -> meta
+    backup: null,
     data: newData(),
-    catFilter: 'all',      // all / bgm / sfx / unset
-    tagFilter: null,       // null / '__untagged' / 標籤名稱
-    query: '',
+    catFilter: 'all', tagFilter: null, query: '',
     list: [], indexMap: new Map(),
     curPath: null,
     sel: new Set(), anchor: -1, focus: -1,
     lastSet: 'bgm',
-    objectUrl: null, saveTimer: null, saving: false,
+    undo: [], redo: [],
+    dirty: false, saveTimer: null, saving: false,
+    scanToken: 0, objectUrl: null, nextId: 1,
   };
 
   function newData() { return { version: 2, tagSets: { bgm: [], sfx: [] }, cats: {}, files: {} }; }
+  const isStr = x => typeof x === 'string';
 
   /* ---------- 小工具 ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const extOf = n => { const i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); };
   const tagsOf = p => state.data.files[p] || [];
   const catOf = p => state.data.cats[p] || '';
+  const ready = () => state.sources.length > 0;
 
   function setSaveState(text, cls) { const el = $('saveState'); el.textContent = text; el.className = cls || ''; }
   function showMsg(text) { const el = $('msg'); if (!text) { el.style.display = 'none'; return; } el.textContent = text; el.style.display = ''; }
   let toastTimer = null;
   function toast(text) {
     const el = $('toast'); el.textContent = text; el.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
   }
 
   /* ---------- 記住上次的資料（IndexedDB／localStorage，失敗就略過） ---------- */
@@ -266,15 +283,27 @@
       if (typeof u.playNext === 'boolean') $('optPlayNext').checked = u.playNext;
     } catch (e) {}
   }
+  function persistSources() {
+    const arr = [];
+    for (const s of state.sources) {
+      if (s.kind === 'dir' && s.handle) arr.push({ kind: 'dir', handle: s.handle });
+      else if (s.kind === 'files' && s.handles.length) arr.push({ kind: 'files', handles: s.handles });
+    }
+    store.set('sources', arr);
+  }
+  let metaPersistTimer = 0;
+  function persistMetaCache() {
+    clearTimeout(metaPersistTimer);
+    metaPersistTimer = setTimeout(() => store.set('metaCache', state.metaCache), 800);
+  }
 
   /* ---------- 標籤資料 ---------- */
-  function normalizeData(obj) {
+  function parseTagObj(obj) {            // 讀 bgm-tags.json（相容舊版：只有 tags 的版本視為 BGM）
     const d = newData();
-    const isStr = x => typeof x === 'string';
     if (obj && typeof obj.tagSets === 'object' && obj.tagSets) {
       for (const s of SETS) if (Array.isArray(obj.tagSets[s])) d.tagSets[s] = obj.tagSets[s].filter(isStr);
     } else if (obj && Array.isArray(obj.tags)) {
-      d.tagSets.bgm = obj.tags.filter(isStr);              // 舊版（只有 BGM）
+      d.tagSets.bgm = obj.tags.filter(isStr);
     }
     if (obj && obj.files && typeof obj.files === 'object') {
       for (const [p, arr] of Object.entries(obj.files)) if (Array.isArray(arr)) d.files[p] = arr.filter(isStr);
@@ -282,71 +311,146 @@
     if (obj && obj.cats && typeof obj.cats === 'object') {
       for (const [p, c] of Object.entries(obj.cats)) if (SETS.includes(c)) d.cats[p] = c;
     } else {
-      for (const p of Object.keys(d.files)) d.cats[p] = 'bgm';   // 舊版資料一律視為 BGM
-    }
-    for (const [p, arr] of Object.entries(d.files)) {          // 檔案裡出現但沒登記的標籤補進清單
-      const s = d.cats[p] || 'bgm';
-      for (const t of arr) if (!d.tagSets[s].includes(t)) d.tagSets[s].push(t);
-    }
-    if (!d.tagSets.bgm.length && !d.tagSets.sfx.length) {
-      d.tagSets.bgm = DEFAULT_TAGS.bgm.slice();
-      d.tagSets.sfx = DEFAULT_TAGS.sfx.slice();
+      for (const p of Object.keys(d.files)) d.cats[p] = 'bgm';
     }
     return d;
   }
 
-  function tagJsonText() {
-    const d = state.data;
-    for (const k of Object.keys(d.files)) if (!d.files[k].length) delete d.files[k];
-    for (const k of Object.keys(d.cats)) if (!d.cats[k]) delete d.cats[k];
-    d.version = 2;
-    return JSON.stringify(d, null, 2);
+  function mergeInto(prefix, d) {
+    for (const s of SETS) for (const t of d.tagSets[s]) if (!state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+    for (const [p, arr] of Object.entries(d.files)) state.data.files[prefix + p] = arr;
+    for (const [p, c] of Object.entries(d.cats)) state.data.cats[prefix + p] = c;
   }
 
-  function scheduleSave() {
-    store.set('data:' + state.folderName, tagJsonText());     // 瀏覽器內的備份，之後同名資料夾可恢復
-    if (state.mode === 'compat') {
-      state.dirty = true;
-      setSaveState('有尚未下載的變更（請按「下載標籤檔」）', 'err');
-      return;
+  function adoptBackup(src) {            // 資料夾裡沒有標籤檔時，從瀏覽器備份取回
+    const b = state.backup;
+    if (!b) return 0;
+    const prefix = src.name + '/';
+    let n = 0;
+    if (b.files) for (const [p, arr] of Object.entries(b.files)) {
+      if (p.startsWith(prefix) && !(p in state.data.files) && Array.isArray(arr)) { state.data.files[p] = arr.filter(isStr); n++; }
     }
-    setSaveState('尚未儲存…');
-    clearTimeout(state.saveTimer);
-    state.saveTimer = setTimeout(saveNow, 600);
+    if (b.cats) for (const [p, c] of Object.entries(b.cats)) {
+      if (p.startsWith(prefix) && !(p in state.data.cats) && SETS.includes(c)) { state.data.cats[p] = c; n++; }
+    }
+    if (n && b.tagSets) for (const s of SETS) if (Array.isArray(b.tagSets[s])) for (const t of b.tagSets[s]) if (isStr(t) && !state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+    return n;
+  }
+
+  function ensureTags() {
+    for (const [p, arr] of Object.entries(state.data.files)) {
+      const s = state.data.cats[p] || 'bgm';
+      for (const t of arr) if (!state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+    }
+    if (!state.data.tagSets.bgm.length && !state.data.tagSets.sfx.length) {
+      state.data.tagSets.bgm = DEFAULT_TAGS.bgm.slice();
+      state.data.tagSets.sfx = DEFAULT_TAGS.sfx.slice();
+    }
+  }
+
+  function subData(src) {                // 某個資料夾自己的標籤檔內容（路徑為資料夾內的相對路徑）
+    const prefix = src.name + '/';
+    const d = { version: 2, tagSets: { bgm: state.data.tagSets.bgm.slice(), sfx: state.data.tagSets.sfx.slice() }, cats: {}, files: {} };
+    let n = 0;
+    for (const [p, c] of Object.entries(state.data.cats)) if (c && p.startsWith(prefix)) { d.cats[p.slice(prefix.length)] = c; n++; }
+    for (const [p, arr] of Object.entries(state.data.files)) if (arr.length && p.startsWith(prefix)) { d.files[p.slice(prefix.length)] = arr; n++; }
+    d.__n = n;
+    return d;
+  }
+  const jsonOf = d => { const c = Object.assign({}, d); delete c.__n; return JSON.stringify(c, null, 2); };
+
+  function cleanData() {
+    for (const k of Object.keys(state.data.files)) if (!state.data.files[k].length) delete state.data.files[k];
+    for (const k of Object.keys(state.data.cats)) if (!state.data.cats[k]) delete state.data.cats[k];
+  }
+
+  /* ---------- 復原／重做 ---------- */
+  function pushUndo() {
+    state.undo.push(JSON.stringify(state.data));
+    if (state.undo.length > 60) state.undo.shift();
+    state.redo = [];
+  }
+  function undo() {
+    if (!state.undo.length) { toast('沒有可以復原的動作'); return; }
+    state.redo.push(JSON.stringify(state.data));
+    state.data = JSON.parse(state.undo.pop());
+    scheduleSave(); refresh(); toast('已復原');
+  }
+  function redo() {
+    if (!state.redo.length) { toast('沒有可以重做的動作'); return; }
+    state.undo.push(JSON.stringify(state.data));
+    state.data = JSON.parse(state.redo.pop());
+    scheduleSave(); refresh(); toast('已重做');
+  }
+
+  /* ---------- 儲存 ---------- */
+  const manualSources = () => state.sources.filter(s => s.kind === 'dir' && !(s.handle && s.writable));
+  const writableSources = () => state.sources.filter(s => s.kind === 'dir' && s.handle && s.writable);
+
+  function scheduleSave() {
+    cleanData();
+    store.set('data:global', JSON.stringify(state.data));      // 瀏覽器內的備份
+    state.backup = JSON.parse(JSON.stringify(state.data));
+    $('btnDownloadTags').style.display = manualSources().length ? '' : 'none';
+    if (manualSources().length) { state.dirty = true; }
+    if (writableSources().length) {
+      setSaveState('尚未儲存…');
+      clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(saveNow, 600);
+    } else if (manualSources().length) {
+      setSaveState('有尚未下載的變更（請按「下載標籤檔」）', 'err');
+    } else {
+      setSaveState('已存在瀏覽器備份', 'ok');
+    }
   }
 
   async function saveNow() {
-    if (!state.root || state.mode !== 'fs') return;
     if (state.saving) { scheduleSave(); return; }
     state.saving = true;
-    try {
-      const fh = await state.root.getFileHandle(TAG_FILE, { create: true });
-      const w = await fh.createWritable();
-      await w.write(tagJsonText());
-      await w.close();
-      setSaveState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }), 'ok');
-    } catch (e) {
-      setSaveState('儲存失敗：' + e.message, 'err');
-    } finally {
-      state.saving = false;
+    const errs = [];
+    for (const s of writableSources()) {
+      try {
+        const d = subData(s);
+        if (!d.__n && !s.hasTagFile) continue;
+        const fh = await s.handle.getFileHandle(TAG_FILE, { create: true });
+        const w = await fh.createWritable();
+        await w.write(jsonOf(d));
+        await w.close();
+        s.hasTagFile = true;
+      } catch (e) { errs.push(s.name + '：' + e.message); }
     }
+    state.saving = false;
+    if (errs.length) setSaveState('儲存失敗：' + errs.join('；'), 'err');
+    else setSaveState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }) + (manualSources().length ? '（部分來源需手動下載）' : ''), 'ok');
   }
 
   function downloadTags() {
-    const blob = new Blob([tagJsonText()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = TAG_FILE;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const ms = manualSources();
+    if (!ms.length) { toast('沒有需要手動下載的來源'); return; }
+    cleanData();
+    ms.forEach((s, i) => setTimeout(() => {
+      const blob = new Blob([jsonOf(subData(s))], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = TAG_FILE;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, i * 500));
     state.dirty = false;
-    setSaveState('已下載標籤檔，請覆蓋到音樂資料夾', 'ok');
+    setSaveState('已下載標籤檔，請分別覆蓋到對應的資料夾', 'ok');
+    if (ms.length > 1) toast('共 ' + ms.length + ' 個資料夾，依序下載：' + ms.map(s => s.name).join('、') + '（檔名相同，請依下載順序分別覆蓋）');
   }
 
-  /* ---------- 選資料夾與掃描 ---------- */
+  /* ---------- 加入來源 ---------- */
   function envInfo() {
     return '環境資訊：網址開頭 ' + location.protocol + '，安全環境 ' + window.isSecureContext +
       '，showDirectoryPicker ' + (window.showDirectoryPicker ? '可用' : '不可用');
+  }
+  function uniqueName(base) {
+    const names = new Set(state.sources.map(s => s.name));
+    let n = base, i = 2;
+    while (names.has(n)) n = base + ' (' + (i++) + ')';
+    return n;
   }
 
   async function pickFolder() {
@@ -359,57 +463,57 @@
     try {
       handle = await window.showDirectoryPicker({ id: 'bgm-tagger', mode: 'readwrite' });
     } catch (e) {
-      if (e.name !== 'AbortError') {
-        showMsg('無法開啟資料夾選擇視窗：' + e.name + '：' + e.message + '\n可改用上方的「相容模式（唯讀）」。\n' + envInfo());
-      }
+      if (e.name !== 'AbortError') showMsg('無法開啟資料夾選擇視窗：' + e.name + '：' + e.message + '\n可改用上方的「相容模式（唯讀）」。\n' + envInfo());
       return;
     }
-    await loadFromHandle(handle, true);
-  }
-
-  async function loadFromHandle(handle, askPermission) {
-    $('folderName').textContent = '掃描中：' + handle.name + ' …';
-    try {
-      let perm = await handle.queryPermission({ mode: 'readwrite' });
-      if (perm !== 'granted' && askPermission) perm = await handle.requestPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') throw new Error('瀏覽器沒有給予資料夾的讀寫權限（狀態：' + perm + '）');
-
-      const files = [];
-      await scan(handle, '', files);
-
-      let obj = null, fromBackup = false;
-      try {
-        const fh = await handle.getFileHandle(TAG_FILE);
-        obj = JSON.parse(await (await fh.getFile()).text());
-      } catch (e) {
-        if (e.name !== 'NotFoundError') showMsg('讀取 ' + TAG_FILE + ' 失敗，將以空白標籤開始。原因：' + e.message);
-      }
-      if (!obj) {
-        const bak = await store.get('data:' + handle.name);
-        if (bak) { try { obj = JSON.parse(bak); fromBackup = true; } catch (e) {} }
-      }
-
-      state.mode = 'fs';
-      state.root = handle;
-      state.dirty = false;
-      state.folderName = handle.name;
-      setFiles(files);
-      state.data = normalizeData(obj);
-      finishLoad(handle.name);
-      store.set('lastHandle', handle);
-      if (fromBackup) { toast('資料夾裡沒有標籤檔，已從瀏覽器的備份恢復標籤'); scheduleSave(); }
-    } catch (e) {
-      $('folderName').textContent = '讀取失敗';
-      showMsg('讀取資料夾失敗：' + e.name + '：' + e.message +
-        '\n如果是以雙擊（file://）方式開啟，Chrome 可能不允許這個功能，請改用上方的「相容模式（唯讀）」。\n' + envInfo());
-      if (!state.ready) $('emptyState').style.display = '';
-    }
+    await addDirHandle(handle, true);
   }
 
   async function scan(dir, prefix, out) {
     for await (const [name, h] of dir.entries()) {
       if (h.kind === 'directory') await scan(h, prefix + name + '/', out);
-      else if (AUDIO_EXT.includes(extOf(name))) out.push({ path: prefix + name, name, handle: h });
+      else if (AUDIO_EXT.includes(extOf(name))) out.push({ rel: prefix + name, name, handle: h });
+    }
+  }
+
+  async function addDirHandle(handle, askPerm) {
+    try {
+      for (const s of state.sources) {
+        if (s.handle && s.kind === 'dir' && await s.handle.isSameEntry(handle)) { toast('「' + handle.name + '」已經在清單裡了'); return; }
+      }
+      $('folderName').textContent = '掃描中：' + handle.name + ' …';
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted' && askPerm) perm = await handle.requestPermission({ mode: 'readwrite' });
+      let writable = perm === 'granted';
+      if (!writable) {
+        let p2 = await handle.queryPermission({ mode: 'read' });
+        if (p2 !== 'granted' && askPerm) p2 = await handle.requestPermission({ mode: 'read' });
+        if (p2 !== 'granted') throw new Error('瀏覽器沒有給予資料夾的讀取權限（狀態：' + p2 + '）');
+      }
+      const raw = [];
+      await scan(handle, '', raw);
+
+      const src = { id: state.nextId++, kind: 'dir', name: uniqueName(handle.name), handle, writable, compat: false, hasTagFile: false, files: [], handles: [] };
+      src.files = raw.map(r => ({ path: src.name + '/' + r.rel, rel: r.rel, name: r.name, src, handle: r.handle }));
+
+      let obj = null;
+      try {
+        const fh = await handle.getFileHandle(TAG_FILE);
+        obj = JSON.parse(await (await fh.getFile()).text());
+        src.hasTagFile = true;
+      } catch (e) {
+        if (e.name !== 'NotFoundError') showMsg('讀取「' + src.name + '」的 ' + TAG_FILE + ' 失敗，將以空白標籤開始。原因：' + e.message);
+      }
+      state.sources.push(src);
+      if (obj) mergeInto(src.name + '/', parseTagObj(obj));
+      else if (adoptBackup(src)) { toast('「' + src.name + '」沒有標籤檔，已從瀏覽器備份恢復標籤'); }
+      if (!writable) showMsg('「' + src.name + '」只有讀取權限，標籤無法直接寫入，請按左側「下載標籤檔」。');
+      afterSourcesChanged();
+      if (!obj && state.backup && writable) scheduleSave();
+    } catch (e) {
+      showMsg('加入資料夾失敗：' + e.name + '：' + e.message +
+        '\n如果是以雙擊（file://）方式開啟，Chrome 可能不允許這個功能，請改用上方的「相容模式（唯讀）」。\n' + envInfo());
+      afterSourcesChanged();
     }
   }
 
@@ -419,49 +523,139 @@
     if (!arr.length) return;
     try {
       const rootName = (arr[0].webkitRelativePath || '').split('/')[0] || '資料夾';
-      const files = [];
+      const src = { id: state.nextId++, kind: 'dir', name: uniqueName(rootName), handle: null, writable: false, compat: true, hasTagFile: false, files: [], handles: [] };
       let tagFile = null;
       for (const f of arr) {
         const rel = (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name;
         if (rel === TAG_FILE) tagFile = f;
-        else if (AUDIO_EXT.includes(extOf(f.name))) files.push({ path: rel, name: f.name, file: f });
+        else if (AUDIO_EXT.includes(extOf(f.name))) src.files.push({ path: src.name + '/' + rel, rel, name: f.name, src, file: f });
       }
-      let obj = null, fromBackup = false;
-      if (tagFile) { try { obj = JSON.parse(await tagFile.text()); } catch (e) { showMsg('標籤檔格式有誤，將以空白標籤開始。'); } }
-      if (!obj) {
-        const bak = await store.get('data:' + rootName);
-        if (bak) { try { obj = JSON.parse(bak); fromBackup = true; } catch (e) {} }
-      }
-      state.mode = 'compat';
-      state.root = null;
-      state.dirty = false;
-      state.folderName = rootName;
-      setFiles(files);
-      state.data = normalizeData(obj);
-      finishLoad(rootName + '（相容模式）');
-      showMsg('相容模式：瀏覽器不讓網頁直接寫入資料夾。標籤改完後請按左側「下載標籤檔」，再把下載的 bgm-tags.json 覆蓋到音樂資料夾。' +
-        (fromBackup ? '\n（資料夾裡沒有標籤檔，已從瀏覽器的備份恢復標籤。）' : ''));
+      let obj = null;
+      if (tagFile) { try { obj = JSON.parse(await tagFile.text()); src.hasTagFile = true; } catch (e) { showMsg('標籤檔格式有誤，將以空白標籤開始。'); } }
+      state.sources.push(src);
+      if (obj) mergeInto(src.name + '/', parseTagObj(obj));
+      else if (adoptBackup(src)) toast('資料夾裡沒有標籤檔，已從瀏覽器備份恢復標籤');
+      afterSourcesChanged();
+      showMsg('相容模式：瀏覽器不讓網頁直接寫入資料夾。標籤改完後請按左側「下載標籤檔」，再把下載的 bgm-tags.json 覆蓋到音樂資料夾。');
+      scheduleSave();
     } catch (e) {
       showMsg('相容模式讀取失敗：' + e.name + '：' + e.message);
     }
   }
 
-  function setFiles(files) {
-    files.sort((a, b) => a.path.localeCompare(b.path, 'zh-Hant', { numeric: true }));
-    state.files = files;
-    state.fileMap = new Map(files.map(f => [f.path, f]));
-    state.sel = new Set(); state.anchor = state.focus = -1; state.curPath = null;
-    state.tagFilter = null; state.query = ''; $('search').value = '';
+  function songsSource() {
+    let s = state.sources.find(x => x.kind === 'files');
+    if (!s) {
+      s = { id: state.nextId++, kind: 'files', name: SONGS_SRC, handle: null, writable: false, compat: false, hasTagFile: false, files: [], handles: [] };
+      state.sources.push(s);
+    }
+    return s;
+  }
+  function relNameIn(src, name) {
+    const used = new Set(src.files.map(f => f.rel));
+    if (!used.has(name)) return name;
+    const i = name.lastIndexOf('.');
+    const base = i < 0 ? name : name.slice(0, i), ext = i < 0 ? '' : name.slice(i);
+    let n = 2;
+    while (used.has(base + ' (' + n + ')' + ext)) n++;
+    return base + ' (' + n + ')' + ext;
   }
 
-  function finishLoad(name) {
-    state.ready = true;
-    $('emptyState').style.display = 'none';
-    $('folderName').textContent = name + '（' + state.files.length + ' 首）';
-    $('btnDownloadTags').style.display = state.mode === 'compat' ? '' : 'none';
+  async function addSongHandles(handles) {
+    const src = songsSource();
+    let added = 0;
+    for (const h of handles) {
+      if (!AUDIO_EXT.includes(extOf(h.name))) continue;
+      let dup = false;
+      for (const x of src.handles) { try { if (await x.isSameEntry(h)) { dup = true; break; } } catch (e) {} }
+      if (dup) continue;
+      const rel = relNameIn(src, h.name);
+      src.files.push({ path: src.name + '/' + rel, rel, name: h.name, src, handle: h });
+      src.handles.push(h);
+      added++;
+    }
+    finishSongs(src, added);
+  }
+  function addSongFiles(fileList) {
+    const src = songsSource();
+    let added = 0;
+    for (const f of Array.from(fileList || [])) {
+      if (!AUDIO_EXT.includes(extOf(f.name))) continue;
+      const rel = relNameIn(src, f.name);
+      src.files.push({ path: src.name + '/' + rel, rel, name: f.name, src, file: f });
+      added++;
+    }
+    finishSongs(src, added);
+  }
+  function finishSongs(src, added) {
+    if (!added) { toast('沒有加入新的歌曲（可能已存在，或不是支援的音訊格式）'); if (!src.files.length) state.sources = state.sources.filter(s => s !== src); afterSourcesChanged(); return; }
+    adoptBackup(src);
+    afterSourcesChanged();
+    scheduleSave();
+    toast('已加入 ' + added + ' 首單首歌曲');
+  }
+
+  async function pickSongs() {
+    showMsg('');
+    if (window.showOpenFilePicker) {
+      try {
+        const hs = await window.showOpenFilePicker({ id: 'bgm-tagger-songs', multiple: true, types: [{ description: '音訊檔', accept: { 'audio/*': AUDIO_EXT.map(e => '.' + e) } }] });
+        await addSongHandles(hs);
+      } catch (e) {
+        if (e.name !== 'AbortError') showMsg('無法選擇歌曲：' + e.name + '：' + e.message + '\n' + envInfo());
+      }
+    } else {
+      $('songInput').click();
+    }
+  }
+
+  function afterSourcesChanged() {
+    state.files = state.sources.flatMap(s => s.files);
+    state.files.sort((a, b) => a.path.localeCompare(b.path, 'zh-Hant', { numeric: true }));
+    state.fileMap = new Map(state.files.map(f => [f.path, f]));
+    state.sel = new Set(); state.anchor = state.focus = -1;
+    if (state.curPath && !state.fileMap.has(state.curPath)) state.curPath = null;
+    ensureTags();
+    $('emptyState').style.display = ready() ? 'none' : '';
+    if (!ready()) { inner.innerHTML = ''; inner.style.height = ''; }
+    $('folderName').textContent = ready() ? state.sources.length + ' 個來源，共 ' + state.files.length + ' 首' : '尚未加入任何來源';
+    $('btnDownloadTags').style.display = manualSources().length ? '' : 'none';
     refresh();
-    if (!state.files.length) showMsg('這個資料夾（含子資料夾）裡沒有找到音訊檔。支援副檔名：' + AUDIO_EXT.join('、'));
-    setSaveState('');
+    persistSources();
+    if (ready() && !state.files.length) showMsg('目前沒有找到音訊檔。支援副檔名：' + AUDIO_EXT.join('、'));
+    startMetaScan();
+  }
+
+  function removeSource(id) {
+    const s = state.sources.find(x => x.id === id);
+    if (!s) return;
+    const note = s.kind === 'dir' && s.handle && s.writable
+      ? '標籤已經存在該資料夾的 bgm-tags.json 裡，之後再加入還會讀回來。'
+      : '這個來源的標籤只存在瀏覽器備份與你下載的標籤檔裡，移除後清單中的標籤紀錄會一併清掉。';
+    if (!confirm('從清單移除「' + s.name + '」？\n不會刪除任何音樂檔。\n' + note)) return;
+    (async () => {
+      if (writableSources().length) { clearTimeout(state.saveTimer); await saveNow(); }
+      const prefix = s.name + '/';
+      for (const k of Object.keys(state.data.files)) if (k.startsWith(prefix)) delete state.data.files[k];
+      for (const k of Object.keys(state.data.cats)) if (k.startsWith(prefix)) delete state.data.cats[k];
+      state.sources = state.sources.filter(x => x !== s);
+      afterSourcesChanged();
+      scheduleSave();
+    })();
+  }
+
+  function removeSelectedSongs() {
+    const t = targetFiles().filter(f => f.src.kind === 'files');
+    if (!t.length) { toast('請先選取要移除的「單首歌曲」'); return; }
+    if (!confirm('從清單移除 ' + t.length + ' 首單首歌曲？\n不會刪除檔案，但它們的標籤紀錄會一併清掉。')) return;
+    const src = t[0].src;
+    const rm = new Set(t.map(f => f.path));
+    src.files = src.files.filter(f => !rm.has(f.path));
+    src.handles = src.files.map(f => f.handle).filter(Boolean);
+    for (const p of rm) { delete state.data.files[p]; delete state.data.cats[p]; }
+    if (!src.files.length) state.sources = state.sources.filter(s => s !== src);
+    afterSourcesChanged();
+    scheduleSave();
   }
 
   /* ---------- 目標（選取的歌；沒選取時就是正在播的那首） ---------- */
@@ -484,6 +678,7 @@
     const eligible = t.filter(f => { const c = catOf(f.path); return !c || c === set; });
     const skipped = t.length - eligible.length;
     if (!eligible.length) { toast('選取的歌曲類別與這個標籤不同，已略過'); return 0; }
+    pushUndo();
     const allHave = eligible.every(f => tagsOf(f.path).includes(tag));
     for (const f of eligible) {
       if (!catOf(f.path)) state.data.cats[f.path] = set;
@@ -498,16 +693,27 @@
     return eligible.length;
   }
 
+  function clearTags() {
+    const t = targetFiles().filter(f => tagsOf(f.path).length);
+    if (!targetFiles().length) return;
+    if (!t.length) { toast('選取的歌曲本來就沒有標籤'); return; }
+    pushUndo();
+    for (const f of t) delete state.data.files[f.path];
+    scheduleSave();
+    afterChange(false);
+    toast('已清除 ' + t.length + ' 首的標籤（可按 Ctrl＋Z 復原）');
+  }
+
   function setCategory(cat) {   // cat: 'bgm' | 'sfx' | ''
     const t = targetFiles();
     if (!t.length) return;
+    pushUndo();
     for (const f of t) { if (cat) state.data.cats[f.path] = cat; else delete state.data.cats[f.path]; }
     if (cat) state.lastSet = cat;
     scheduleSave();
     afterChange(false);
   }
 
-  // 改完標籤／類別之後：重算清單，單首且勾選自動跳下一首時往下播
   function afterChange(advance) {
     const t = targetFiles();
     const single = t.length === 1;
@@ -526,6 +732,7 @@
     name = name.trim();
     if (!name) return;
     if (state.data.tagSets[set].includes(name)) { toast('「' + SET_LABEL[set] + '」裡已經有「' + name + '」'); return; }
+    pushUndo();
     state.data.tagSets[set].push(name);
     scheduleSave(); refresh();
   }
@@ -534,6 +741,7 @@
     const name = (prompt('把「' + old + '」改名為：', old) || '').trim();
     if (!name || name === old) return;
     if (state.data.tagSets[set].includes(name)) { alert('已經有「' + name + '」這個標籤。'); return; }
+    pushUndo();
     const arr = state.data.tagSets[set];
     arr[arr.indexOf(old)] = name;
     for (const k of Object.keys(state.data.files)) {
@@ -545,7 +753,8 @@
 
   function deleteTag(set, tag) {
     const n = Object.keys(state.data.files).filter(k => (catOf(k) || 'bgm') === set && state.data.files[k].includes(tag)).length;
-    if (!confirm('刪除「' + SET_LABEL[set] + '」的標籤「' + tag + '」？' + (n ? '\n會從 ' + n + ' 首歌移除這個標籤。' : ''))) return;
+    if (!confirm('刪除「' + SET_LABEL[set] + '」的標籤「' + tag + '」？' + (n ? '\n會從 ' + n + ' 首歌移除這個標籤。' : '') + '\n（可按 Ctrl＋Z 復原）')) return;
+    pushUndo();
     state.data.tagSets[set] = state.data.tagSets[set].filter(t => t !== tag);
     for (const k of Object.keys(state.data.files)) {
       if ((catOf(k) || 'bgm') === set) state.data.files[k] = state.data.files[k].filter(t => t !== tag);
@@ -554,12 +763,230 @@
     scheduleSave(); refresh();
   }
 
+  /* ---------- 作者／專輯（讀取音訊檔內建資訊） ---------- */
+  async function readRange(file, start, len) {
+    return new Uint8Array(await file.slice(start, start + len).arrayBuffer());
+  }
+  const be32 = (u, p) => ((u[p] << 24) | (u[p + 1] << 16) | (u[p + 2] << 8) | u[p + 3]) >>> 0;
+  const le32 = (u, p) => (u[p] | (u[p + 1] << 8) | (u[p + 2] << 16) | (u[p + 3] << 24)) >>> 0;
+  const syncsafe = (u, p) => ((u[p] & 0x7f) << 21) | ((u[p + 1] & 0x7f) << 14) | ((u[p + 2] & 0x7f) << 7) | (u[p + 3] & 0x7f);
+  const asciiAt = (u, p, n) => String.fromCharCode(...u.subarray(p, p + n));
+
+  function decodeLegacy(u8) {            // 沒標示編碼的文字：先試 UTF-8，再試 GBK、Big5（屬於猜測，可能有誤）
+    if (u8.every(b => b < 0x80)) return new TextDecoder('latin1').decode(u8);
+    for (const enc of ['utf-8', 'gbk', 'big5']) {
+      try { return new TextDecoder(enc, { fatal: true }).decode(u8); } catch (e) { /* 換下一種 */ }
+    }
+    return new TextDecoder('latin1').decode(u8);
+  }
+  function id3Text(u8) {
+    const enc = u8[0];
+    let b = u8.subarray(1), s;
+    if (enc === 1 || enc === 2) {
+      let le = enc === 1;
+      if (enc === 1) {
+        if (b[0] === 0xFF && b[1] === 0xFE) { le = true; b = b.subarray(2); }
+        else if (b[0] === 0xFE && b[1] === 0xFF) { le = false; b = b.subarray(2); }
+      }
+      s = new TextDecoder(le ? 'utf-16le' : 'utf-16be').decode(b);
+    } else if (enc === 3) s = new TextDecoder('utf-8').decode(b);
+    else s = decodeLegacy(b);
+    const z = s.indexOf('\u0000');
+    return (z >= 0 ? s.slice(0, z) : s).trim();
+  }
+
+  function parseID3v2(u) {
+    const ver = u[3];
+    const flags = u[5];
+    const size = syncsafe(u, 6);
+    let pos = 10;
+    if ((flags & 0x40) && ver >= 3) pos += ver === 4 ? syncsafe(u, 10) : be32(u, 10) + 4;
+    const end = Math.min(10 + size, u.length);
+    const idLen = ver === 2 ? 3 : 4, hdr = ver === 2 ? 6 : 10;
+    const map = { TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist', TALB: 'album', TAL: 'album', TPE2: 'albumArtist', TP2: 'albumArtist' };
+    const out = {};
+    while (pos + hdr <= end) {
+      const id = asciiAt(u, pos, idLen);
+      if (id.charCodeAt(0) === 0) break;
+      const fsz = ver === 2 ? ((u[pos + 3] << 16) | (u[pos + 4] << 8) | u[pos + 5]) : ver === 4 ? syncsafe(u, pos + 4) : be32(u, pos + 4);
+      const ds = pos + hdr;
+      if (fsz <= 0 || ds + fsz > u.length) break;
+      if (map[id]) out[map[id]] = id3Text(u.subarray(ds, ds + fsz));
+      pos = ds + fsz;
+    }
+    return out;
+  }
+
+  function parseID3v1(u) {               // 最後 128 位元組
+    if (u.length < 128 || asciiAt(u, 0, 3) !== 'TAG') return {};
+    const f = (a, n) => decodeLegacy(u.subarray(a, a + n).filter(b => b !== 0)).trim();
+    return { title: f(3, 30), artist: f(33, 30), album: f(63, 30) };
+  }
+
+  function parseVorbisComments(u, pos) {
+    const out = {};
+    const utf8 = new TextDecoder('utf-8');
+    if (pos + 4 > u.length) return out;
+    pos += 4 + le32(u, pos);
+    if (pos + 4 > u.length) return out;
+    const count = le32(u, pos); pos += 4;
+    for (let i = 0; i < count && pos + 4 <= u.length; i++) {
+      const len = le32(u, pos); pos += 4;
+      if (pos + len > u.length) break;
+      const s = utf8.decode(u.subarray(pos, pos + len)); pos += len;
+      const eq = s.indexOf('=');
+      if (eq < 0) continue;
+      const k = s.slice(0, eq).toUpperCase(), v = s.slice(eq + 1).trim();
+      if (k === 'TITLE') out.title = v; else if (k === 'ARTIST') out.artist = out.artist || v;
+      else if (k === 'ALBUM') out.album = v; else if (k === 'ALBUMARTIST') out.albumArtist = v;
+    }
+    return out;
+  }
+
+  async function parseFlac(file) {
+    let pos = 4;
+    for (let n = 0; n < 64; n++) {
+      const h = await readRange(file, pos, 4);
+      if (h.length < 4) break;
+      const last = h[0] & 0x80, type = h[0] & 0x7f, len = (h[1] << 16) | (h[2] << 8) | h[3];
+      if (type === 4) return parseVorbisComments(await readRange(file, pos + 4, Math.min(len, 1 << 20)), 0);
+      pos += 4 + len;
+      if (last) break;
+    }
+    return {};
+  }
+
+  async function parseOgg(file) {
+    const u = await readRange(file, 0, 1 << 16);
+    const find = sig => {
+      outer: for (let i = 0; i + sig.length < u.length; i++) {
+        for (let j = 0; j < sig.length; j++) if (u[i + j] !== sig.charCodeAt(j)) continue outer;
+        return i + sig.length;
+      }
+      return -1;
+    };
+    let p = find('\x03vorbis');
+    if (p < 0) p = find('OpusTags');
+    return p < 0 ? {} : parseVorbisComments(u, p);
+  }
+
+  function mp4Children(u, start, end) {
+    const out = [];
+    let p = start;
+    while (p + 8 <= end) {
+      let size = be32(u, p);
+      const type = asciiAt(u, p + 4, 4);
+      let hdr = 8;
+      if (size === 1) { size = be32(u, p + 12); hdr = 16; }
+      if (size === 0) size = end - p;
+      if (size < hdr) break;
+      out.push({ type, start: p + hdr, end: Math.min(p + size, end) });
+      p += size;
+    }
+    return out;
+  }
+  function parseMoov(u) {
+    const find = (list, t) => list.find(a => a.type === t);
+    const udta = find(mp4Children(u, 0, u.length), 'udta');
+    if (!udta) return {};
+    const meta = find(mp4Children(u, udta.start, udta.end), 'meta');
+    if (!meta) return {};
+    const ilst = find(mp4Children(u, meta.start + 4, meta.end), 'ilst');
+    if (!ilst) return {};
+    const names = { '\xA9nam': 'title', '\xA9ART': 'artist', '\xA9alb': 'album', 'aART': 'albumArtist' };
+    const out = {};
+    for (const item of mp4Children(u, ilst.start, ilst.end)) {
+      const key = names[item.type];
+      if (!key) continue;
+      const d = find(mp4Children(u, item.start, item.end), 'data');
+      if (d) out[key] = new TextDecoder('utf-8').decode(u.subarray(d.start + 8, d.end)).trim();
+    }
+    return out;
+  }
+  async function parseMp4(file) {
+    let pos = 0;
+    for (let n = 0; n < 64 && pos < file.size; n++) {
+      const h = await readRange(file, pos, 16);
+      let size = be32(h, 0), hdr = 8;
+      const type = asciiAt(h, 4, 4);
+      if (size === 1) { size = be32(h, 12); hdr = 16; }
+      else if (size === 0) size = file.size - pos;
+      if (size < 8) break;
+      if (type === 'moov') return parseMoov(await readRange(file, pos + hdr, Math.min(size - hdr, 8 << 20)));
+      pos += size;
+    }
+    return {};
+  }
+
+  async function readMeta(file) {
+    const head = await readRange(file, 0, 16);
+    let m = {};
+    if (asciiAt(head, 0, 3) === 'ID3') {
+      const size = syncsafe(head, 6);
+      m = parseID3v2(await readRange(file, 0, Math.min(10 + size, 1 << 20)));
+    } else if (asciiAt(head, 0, 4) === 'fLaC') m = await parseFlac(file);
+    else if (asciiAt(head, 0, 4) === 'OggS') m = await parseOgg(file);
+    else if (asciiAt(head, 4, 4) === 'ftyp') m = await parseMp4(file);
+    if (extOf(file.name) === 'mp3' && (!m.artist || !m.album) && file.size > 128) {
+      const v1 = parseID3v1(await readRange(file, file.size - 128, 128));
+      m = Object.assign({}, v1, Object.fromEntries(Object.entries(m).filter(([, v]) => v)));
+    }
+    const r = {};
+    for (const k of ['title', 'artist', 'album', 'albumArtist']) if (m[k]) r[k] = m[k];
+    if (!r.artist && r.albumArtist) r.artist = r.albumArtist;
+    delete r.albumArtist;
+    return r;
+  }
+
+  async function startMetaScan() {
+    const token = ++state.scanToken;
+    const todo = state.files.filter(f => !state.meta.has(f.path));
+    let i = 0, done = 0;
+    const worker = async () => {
+      while (i < todo.length) {
+        if (token !== state.scanToken) return;
+        const f = todo[i++];
+        try {
+          const file = f.file || await f.handle.getFile();
+          const key = f.path + '|' + file.size + '|' + file.lastModified;
+          let m = state.metaCache[key];
+          if (!m) { m = await readMeta(file).catch(() => ({})); state.metaCache[key] = m; }
+          state.meta.set(f.path, m);
+        } catch (e) { state.meta.set(f.path, {}); }
+        updateRowMeta(f.path);
+        if (++done % 40 === 0) persistMetaCache();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (token === state.scanToken) { persistMetaCache(); }
+  }
+
+  function subLine(f) {
+    const m = state.meta.get(f.path) || {};
+    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
+    const info = [m.artist, m.album].filter(Boolean).map(esc).join(' — ');
+    return (info ? '<i>' + info + '</i>　·　' : '') + esc(dir);
+  }
+  function updateRowMeta(path) {
+    const i = state.indexMap.get(path);
+    if (i === undefined) return;
+    const el = inner.children[i];
+    if (el && el.dataset && el.dataset.i === String(i)) {
+      const sp = el.querySelector('.title span');
+      if (sp) sp.innerHTML = subLine(state.list[i]);
+    }
+  }
+
   /* ---------- 清單與篩選 ---------- */
   function computeList() {
     const q = state.query.trim().toLowerCase();
     const cf = state.catFilter, tf = state.tagFilter;
     state.list = state.files.filter(f => {
-      if (q && !f.path.toLowerCase().includes(q)) return false;
+      if (q) {
+        const m = state.meta.get(f.path) || {};
+        const hay = (f.path + ' ' + (m.artist || '') + ' ' + (m.album || '') + ' ' + (m.title || '')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       const c = catOf(f.path);
       if (cf === 'bgm' || cf === 'sfx') { if (c !== cf) return false; }
       else if (cf === 'unset') { if (c) return false; }
@@ -587,6 +1014,13 @@
   }
 
   function renderNav() {
+    $('navSources').innerHTML = state.sources.map(s => {
+      const tag = s.kind === 'files' ? '單首' : (s.handle && s.writable ? '' : (s.handle ? '唯讀' : '相容'));
+      return '<div class="srcitem"><span class="name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>' +
+        (tag ? '<span class="tag">' + tag + '</span>' : '') + '<span>' + s.files.length + '</span>' +
+        '<button class="small" data-act="rmsrc" data-id="' + s.id + '" title="從清單移除（不會刪除檔案）">✕</button></div>';
+    }).join('') || '<div class="hint">還沒有來源</div>';
+
     const cnt = { all: state.files.length, bgm: 0, sfx: 0, unset: 0 };
     const tagCnt = { bgm: {}, sfx: {} };
     let untagged = 0;
@@ -620,18 +1054,17 @@
   }
 
   function rowHtml(f, i) {
-    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
     const c = catOf(f.path);
     const chips = tagsOf(f.path).map(t => '<span class="chip' + (c === 'sfx' ? ' sfx' : '') + '">' + esc(t) + '</span>').join('') || '<span class="none">未貼標籤</span>';
     return '<div class="row" data-i="' + i + '">' +
       '<div class="idx">' + (i + 1) + '</div>' +
-      '<div class="title"><b>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</b><span>' + esc(dir || '（根目錄）') + '</span></div>' +
+      '<div class="title"><b>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</b><span>' + subLine(f) + '</span></div>' +
       '<span class="catb ' + (c || 'unset') + '">' + (c ? SET_LABEL[c] : '未指定') + '</span>' +
       '<div class="chips">' + chips + '</div></div>';
   }
 
   function renderList() {
-    if (!state.ready) return;
+    if (!ready()) return;
     if (!state.list.length) {
       inner.style.height = '';
       inner.innerHTML = '<div class="empty"><p>' + (state.files.length ? '沒有符合條件的歌曲。' : '') + '</p></div>';
@@ -674,6 +1107,7 @@
       const cls = have === t.length ? ' on' : have > 0 ? ' part' : '';
       return '<button class="tagbtn' + cls + '" data-tag="' + esc(tag) + '" data-set="' + set + '">' + (i < 9 ? '<span class="k">' + (i + 1) + '</span>' : '') + esc(tag) + '</button>';
     }).join('') || '<span class="hint">這個類別還沒有標籤，請從左側新增</span>';
+    h += '<span class="sep"></span><button data-clear="1" title="Delete 鍵">清除標籤</button>';
     bar.innerHTML = h;
   }
 
@@ -693,11 +1127,12 @@
     paintSel(); renderTagbar(); renderNav(); scrollToIndex(i);
     try {
       const file = f.file || await f.handle.getFile();
-      if (state.curPath !== f.path) return;           // 載入期間又換歌了
+      if (state.curPath !== f.path) return;
       if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
       state.objectUrl = URL.createObjectURL(file);
       player.src = state.objectUrl;
-      $('nowTitle').textContent = f.path;
+      const m = state.meta.get(f.path) || {};
+      $('nowTitle').textContent = (m.title || f.name) + (m.artist ? '　—　' + m.artist : '') + (m.album ? '　《' + m.album + '》' : '') + '　［' + f.path + '］';
       player.play().catch(() => {});
     } catch (e) {
       $('nowTitle').textContent = '無法讀取：' + f.path + '（' + e.message + '）';
@@ -763,16 +1198,16 @@
   }
 
   rowsEl.addEventListener('mousedown', e => {
-    if (e.button !== 0 || !state.ready) return;
+    if (e.button !== 0 || !ready()) return;
     if (e.target.closest('button') || e.target.closest('#emptyState')) return;
     const rect = rowsEl.getBoundingClientRect();
-    if (e.clientX > rect.left + rowsEl.clientWidth) return;            // 點到捲軸
+    if (e.clientX > rect.left + rowsEl.clientWidth) return;
     const rowEl = e.target.closest('.row');
     const idx = rowEl ? +rowEl.dataset.i : -1;
     const additive = e.ctrlKey || e.metaKey || e.shiftKey;
-    if (document.activeElement && document.activeElement.blur && /input|select|textarea/i.test(document.activeElement.tagName)) document.activeElement.blur();
+    if (document.activeElement && /input|select|textarea/i.test(document.activeElement.tagName)) document.activeElement.blur();
     if (rowEl && !additive && state.sel.has(state.list[idx].path)) {
-      drag = { mode: 'click-selected', idx, additive: false };         // 已選取的列：可能是要拖曳，交給瀏覽器的拖放
+      drag = { mode: 'click-selected', idx, additive: false };
       return;
     }
     e.preventDefault();
@@ -802,7 +1237,7 @@
     cancelAnimationFrame(rafId);
     mq.style.display = 'none';
     if (d.mode === 'marquee') { renderTagbar(); return; }
-    if (d.idx < 0) {                       // 點在空白處
+    if (d.idx < 0) {
       if (!d.additive) { state.sel = new Set(); state.anchor = state.focus = -1; paintSel(); renderTagbar(); }
       return;
     }
@@ -834,16 +1269,17 @@
     setTimeout(() => g.remove(), 0);
   });
 
-  // 拖到左側的類別／標籤上
   const side = $('side');
   const dropEl = e => e.target.closest && e.target.closest('[data-dropcat],[data-droptag]');
   side.addEventListener('dragover', e => {
+    if (e.dataTransfer.types.includes('Files')) return;
     const el = dropEl(e);
     side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping'));
     if (el) { e.preventDefault(); el.classList.add('dropping'); }
   });
   side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping')); });
   side.addEventListener('drop', e => {
+    if (e.dataTransfer.types.includes('Files')) return;
     const el = dropEl(e);
     side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping'));
     if (!el) return;
@@ -859,13 +1295,37 @@
     }
   });
 
+  /* ---------- 從檔案總管拖進來：可一次多個資料夾／歌曲 ---------- */
+  const overlay = $('dropOverlay');
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) { dragDepth++; overlay.style.display = 'flex'; } });
+  window.addEventListener('dragleave', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) overlay.style.display = 'none'; } });
+  window.addEventListener('dragover', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+  window.addEventListener('drop', async e => {
+    if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    dragDepth = 0; overlay.style.display = 'none';
+    const items = Array.from(e.dataTransfer.items).filter(i => i.kind === 'file');
+    if (!items.length) return;
+    if (!items[0].getAsFileSystemHandle) { showMsg('這個瀏覽器不支援拖放加入資料夾，請改用上方的按鈕。'); return; }
+    const hs = (await Promise.all(items.map(i => i.getAsFileSystemHandle().catch(() => null)))).filter(Boolean);
+    const dirs = hs.filter(h => h.kind === 'directory');
+    const songs = hs.filter(h => h.kind === 'file' && AUDIO_EXT.includes(extOf(h.name)));
+    await Promise.all(dirs.map(d => d.requestPermission({ mode: 'readwrite' }).catch(() => {})));
+    for (const d of dirs) await addDirHandle(d, false);
+    if (songs.length) await addSongHandles(songs);
+    if (!dirs.length && !songs.length) toast('拖進來的內容裡沒有資料夾或支援的音訊檔');
+  });
+
   /* ---------- 其他事件 ---------- */
   document.addEventListener('click', e => {
     const opBtn = e.target.closest('button[data-act]');
     if (opBtn) {
       e.stopPropagation();
-      if (opBtn.dataset.act === 'rename') renameTag(opBtn.dataset.set, opBtn.dataset.tag);
-      else deleteTag(opBtn.dataset.set, opBtn.dataset.tag);
+      const a = opBtn.dataset.act;
+      if (a === 'rename') renameTag(opBtn.dataset.set, opBtn.dataset.tag);
+      else if (a === 'del') deleteTag(opBtn.dataset.set, opBtn.dataset.tag);
+      else if (a === 'rmsrc') removeSource(+opBtn.dataset.id);
       return;
     }
     const nav = e.target.closest('.navitem');
@@ -881,15 +1341,21 @@
     }
     const cb = e.target.closest('.catbtn');
     if (cb) { setCategory(cb.dataset.setcat); return; }
+    if (e.target.closest('[data-clear]')) { clearTags(); return; }
     const tb = e.target.closest('.tagbtn');
     if (tb) { if (applyTag(tb.dataset.tag, tb.dataset.set, 'toggle')) afterChange(true); }
   });
 
   $('btnPick').onclick = pickFolder;
   $('btnPick2').onclick = pickFolder;
+  $('btnAddSongs').onclick = pickSongs;
   $('btnCompat').onclick = () => $('compatInput').click();
   $('compatInput').addEventListener('change', e => { pickCompat(e.target.files); e.target.value = ''; });
+  $('songInput').addEventListener('change', e => { addSongFiles(e.target.files); e.target.value = ''; });
   $('btnDownloadTags').onclick = downloadTags;
+  $('btnRemoveSongs').onclick = removeSelectedSongs;
+  $('btnUndo').onclick = undo;
+  $('btnRedo').onclick = redo;
   $('btnAddTag').onclick = () => { addTagName($('newTag').value, $('newTagSet').value); $('newTag').value = ''; };
   $('newTag').addEventListener('keydown', e => { if (e.key === 'Enter') { addTagName(e.target.value, $('newTagSet').value); e.target.value = ''; } });
   $('search').addEventListener('input', e => {
@@ -909,19 +1375,23 @@
   document.addEventListener('keydown', e => {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-    if (!state.ready) return;
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
+    if (!ready()) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       state.sel = new Set(state.list.map(f => f.path));
       state.anchor = 0; state.focus = state.list.length - 1;
       paintSel(); renderTagbar(); return;
     }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+    if (mod || e.altKey) return;
     if (e.key >= '1' && e.key <= '9') {
       const set = activeSet();
       const t = state.data.tagSets[set][+e.key - 1];
       if (t) { e.preventDefault(); if (applyTag(t, set, 'toggle')) afterChange(true); }
-    } else if (e.key === 'b' || e.key === 'B') { setCategory('bgm'); }
+    } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearTags(); }
+    else if (e.key === 'b' || e.key === 'B') { setCategory('bgm'); }
     else if (e.key === 'e' || e.key === 'E') { setCategory('sfx'); }
     else if (e.key === 'u' || e.key === 'U') { setCategory(''); }
     else if (e.key === ' ') {
@@ -944,7 +1414,7 @@
     return Array.from(keys).filter(p => !state.fileMap.has(p));
   }
   function renderMissingBtn() {
-    const m = state.ready ? missingPaths() : [];
+    const m = ready() ? missingPaths() : [];
     const b = $('btnMissing');
     b.style.display = m.length ? '' : 'none';
     b.textContent = '檢視找不到的檔案（' + m.length + '）';
@@ -955,7 +1425,8 @@
   };
   $('btnMissClose').onclick = () => $('dlgMissing').close();
   $('btnMissClear').onclick = () => {
-    if (!confirm('這會把這些檔案的紀錄從 bgm-tags.json 刪除，且無法復原。確定嗎？')) return;
+    if (!confirm('這會把這些檔案的紀錄刪除（可按 Ctrl＋Z 復原）。確定嗎？')) return;
+    pushUndo();
     for (const p of missingPaths()) { delete state.data.files[p]; delete state.data.cats[p]; }
     scheduleSave(); $('dlgMissing').close(); refresh();
   };
@@ -963,34 +1434,68 @@
   /* ---------- 匯出 m3u ---------- */
   $('btnExport').onclick = () => {
     if (!state.list.length) { alert('目前清單是空的。'); return; }
-    const blob = new Blob(['#EXTM3U\n' + state.list.map(f => f.path).join('\n')], { type: 'audio/x-mpegurl' });
+    const onlyDir = state.sources.length === 1 && state.sources[0].kind === 'dir';
+    const lines = state.list.map(f => f.src.kind === 'files' ? f.name : (onlyDir ? f.rel : f.path));
+    const blob = new Blob(['#EXTM3U\n' + lines.join('\n')], { type: 'audio/x-mpegurl' });
     const a = document.createElement('a');
     const label = state.tagFilter && state.tagFilter !== '__untagged' ? state.tagFilter : ({ all: '全部', bgm: 'BGM', sfx: '音效', unset: '未指定' }[state.catFilter]);
     a.href = URL.createObjectURL(blob);
     a.download = label + '.m3u';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(onlyDir ? '請把 m3u 放在音樂資料夾裡，播放器才找得到歌曲' : '路徑含資料夾名稱，請把 m3u 放在這些資料夾的上一層；單首歌曲只有檔名，播放器可能找不到');
   };
 
   window.addEventListener('beforeunload', e => {
     if (state.dirty || (state.saveTimer && $('saveState').textContent.startsWith('尚未'))) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  /* ---------- 啟動：嘗試接回上次的資料夾 ---------- */
+  /* ---------- 啟動：接回上次的來源 ---------- */
   async function init() {
     loadUi();
     renderNav();
-    const h = await store.get('lastHandle');
-    if (!h || !window.showDirectoryPicker) return;
-    try {
-      const perm = await h.queryPermission({ mode: 'readwrite' });
-      if (perm === 'granted') { $('emptyState').style.display = 'none'; await loadFromHandle(h, false); return; }
-    } catch (e) { return; }
-    const box = $('resumeBox');
-    box.style.display = '';
-    box.innerHTML = '<div style="margin-bottom:8px">上次使用的資料夾：<b>' + esc(h.name) + '</b></div><button id="btnResume">繼續使用這個資料夾</button>';
-    $('btnResume').onclick = () => loadFromHandle(h, true);
+    state.metaCache = (await store.get('metaCache')) || {};
+    const bak = await store.get('data:global');
+    if (bak) { try { state.backup = JSON.parse(bak); } catch (e) {} }
+    let saved = await store.get('sources');
+    if (!saved) {                                           // 舊版只記一個資料夾
+      const h = await store.get('lastHandle');
+      saved = h ? [{ kind: 'dir', handle: h }] : [];
+    }
+    if (!saved.length || !window.showDirectoryPicker) return;
+    const pending = [];
+    for (const s of saved) {
+      try {
+        if (s.kind === 'dir') {
+          let p = await s.handle.queryPermission({ mode: 'readwrite' });
+          if (p !== 'granted') p = await s.handle.queryPermission({ mode: 'read' });
+          if (p === 'granted') await addDirHandle(s.handle, false);
+          else pending.push({ label: s.handle.name, run: () => addDirHandle(s.handle, true) });
+        } else if (s.kind === 'files') {
+          const ok = [], no = [];
+          for (const h of s.handles) { (await h.queryPermission({ mode: 'read' }) === 'granted' ? ok : no).push(h); }
+          if (ok.length) await addSongHandles(ok);
+          if (no.length) pending.push({ label: '單首歌曲（' + no.length + ' 首）', run: async () => { for (const h of no) await h.requestPermission({ mode: 'read' }).catch(() => {}); await addSongHandles(no); } });
+        }
+      } catch (e) { /* 這個來源接不回來就略過 */ }
+    }
+    if (pending.length && !state.files.length) $('emptyState').style.display = '';
+    if (pending.length) {
+      const box = $('resumeBox');
+      box.style.display = '';
+      box.innerHTML = '<div style="margin-bottom:8px">上次使用的來源需要重新授權：</div>' +
+        pending.map((p, i) => '<div class="r"><b>' + esc(p.label) + '</b><button data-resume="' + i + '">繼續使用</button></div>').join('');
+      box.onclick = e => {
+        const b = e.target.closest('[data-resume]');
+        if (!b) return;
+        const p = pending[+b.dataset.resume];
+        b.disabled = true;
+        Promise.resolve(p.run()).then(() => { b.parentElement.remove(); });
+      };
+    }
   }
+
+  window.__bgm = { addDirHandle, addSongHandles, state };   // 供測試使用
   init();
 })();
 </script>
