@@ -3,234 +3,385 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BGM／音效 分類標籤工具</title>
+<title>BGM／音效 標籤工具</title>
 <style>
   :root {
-    --bg: #14161a; --panel: #1c1f25; --panel2: #232730; --line: #2f3440;
-    --text: #e6e8ec; --sub: #8d94a3; --accent: #5aa9ff; --accent2: #2f6fb8;
-    --ok: #4cc38a; --warn: #e5a23c; --sfx: #e08a4a;
+    --bg: #121418; --panel: #1a1d23; --panel2: #22262e; --panel3: #2a2f39; --line: #2c313b;
+    --text: #e6e8ec; --sub: #8b93a2; --dim: #5d6471; --accent: #5aa9ff; --accent2: #2f6fb8; --accentbg: #1c2a3d;
+    --ok: #4cc38a; --warn: #e5a23c; --sfx: #f0b184; --sfxbg: #4a3322; --danger: #e5675c;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 14px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; display: flex; flex-direction: column; }
-  button { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  button { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; border-color: var(--line); }
   button.primary { background: var(--accent2); border-color: var(--accent2); }
   button.primary:hover { background: var(--accent); }
-  button.small { padding: 1px 8px; font-size: 12px; }
-  input[type=text], input[type=search], select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; width: 100%; }
-  select { width: auto; padding: 5px 6px; }
+  button.warn { background: #4a3514; border-color: var(--warn); color: #f6d9a6; }
+  button.icon { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  button.ghost { background: transparent; border-color: transparent; }
+  button.ghost:hover { background: var(--panel2); border-color: var(--line); }
+  button.mini-btn { width: 22px; height: 22px; padding: 0; justify-content: center; border-radius: 4px; }
+  button.mini-btn svg { width: 13px; height: 13px; }
+  input[type=text], input[type=search], select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; width: 100%; min-width: 0; }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input[type=range] { accent-color: var(--accent); }
+  code { background: var(--panel2); padding: 0 5px; border-radius: 4px; font-size: 12px; }
+  kbd { display: inline-block; min-width: 20px; text-align: center; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel2); font: 12px/1.6 inherit; }
 
-  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
-  #folderName { color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #saveState { margin-left: auto; font-size: 12px; color: var(--sub); white-space: nowrap; }
+  /* 上方列 */
+  header.top { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .brand { font-weight: 700; font-size: 15px; margin-right: 6px; white-space: nowrap; }
+  #folderName { color: var(--sub); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow { flex: 1; }
+  #saveState { font-size: 12px; color: var(--sub); white-space: nowrap; }
   #saveState.ok { color: var(--ok); }
   #saveState.err { color: var(--warn); }
+  .menuwrap { position: relative; }
+  .menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 240px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .menu.right { left: auto; right: 0; }
+  .menuwrap.open .menu { display: block; }
+  .menu > button { width: 100%; border: none; background: transparent; justify-content: flex-start; padding: 7px 10px; flex-direction: column; align-items: flex-start; gap: 0; }
+  .menu > button:hover { background: var(--panel3); }
+  .menu small { color: var(--sub); font-size: 12px; }
+  .menu label { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; border-radius: 6px; }
+  .menu label:hover { background: var(--panel3); }
+  .menu .mh { font-size: 12px; color: var(--sub); padding: 6px 10px 2px; }
+
+  #msg { display: none; align-items: flex-start; gap: 10px; padding: 8px 12px; background: #3a2c14; color: #f1d29a; border-bottom: 1px solid var(--line); font-size: 13px; white-space: pre-wrap; flex-shrink: 0; }
+  #msg span { flex: 1; }
+  #msg button { background: transparent; border: none; color: inherit; padding: 0 4px; }
 
   main { flex: 1; display: flex; min-height: 0; }
-  aside { width: 250px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 12px; }
-  aside h2 { font-size: 12px; color: var(--sub); margin: 14px 0 6px; font-weight: 600; letter-spacing: .05em; }
-  aside h2:first-child { margin-top: 0; }
-  .navitem { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; cursor: pointer; border: 1px dashed transparent; }
-  .navitem:hover { background: var(--panel2); }
-  .navitem.active { background: var(--accent2); }
-  .navitem.dropping { border-color: var(--accent); background: #243a57; }
-  .navitem .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .navitem .cnt { color: var(--sub); font-size: 12px; }
-  .navitem.active .cnt { color: #dbe9ff; }
-  .navitem .key { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-  .navitem .ops { display: none; gap: 2px; }
-  .navitem:hover .ops { display: flex; }
-  .srcitem { display: flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 13px; color: var(--sub); }
-  .srcitem .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-  .srcitem .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-  .addtag { display: flex; gap: 6px; margin-top: 8px; }
-  .addtag button { white-space: nowrap; }
 
+  /* 左欄：分類與來源 */
+  #side { width: 230px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 8px; }
+  .sec-h { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); font-weight: 600; letter-spacing: .04em; padding: 0 6px; margin: 6px 0 4px; }
+  .sec-h span { flex: 1; }
+  .sec + .sec { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: 6px; cursor: pointer; border: 1px dashed transparent; }
+  .nav:hover { background: var(--panel2); }
+  .nav.active { background: var(--accent2); }
+  .nav.dropping { border-color: var(--accent); background: #243a57; }
+  .nav .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav .cnt { color: var(--sub); font-size: 12px; }
+  .nav.active .cnt { color: #dbe9ff; }
+  .nav .ops { display: none; gap: 2px; }
+  .nav:hover .ops, .nav .ops.always { display: flex; }
+  .nav .ops.always button { color: var(--sub); }
+  .nav.lvl1 { padding-left: 26px; font-size: 13px; }
+  .nav .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.bgm { background: var(--accent); } .dot.sfx { background: var(--sfx); } .dot.unset { background: var(--dim); }
+  .src { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 8px; font-size: 13px; color: var(--sub); border-radius: 6px; }
+  .src:hover { background: var(--panel2); }
+  .src .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .src .badge { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .src button { visibility: hidden; }
+  .src:hover button { visibility: visible; }
+  .side-note { font-size: 12px; color: var(--dim); padding: 2px 8px; }
+
+  /* 中間：清單 */
   section.list { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .toolbar { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: center; }
-  .toolbar input { max-width: 320px; }
-  .toolbar .info { color: var(--sub); margin-left: auto; font-size: 12px; white-space: nowrap; }
+  .toolbar { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); align-items: center; min-width: 0; }
+  .search { position: relative; flex: 0 1 240px; min-width: 130px; }
+  .search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--sub); }
+  .search input { padding-left: 30px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; background: transparent; padding: 4px 11px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--accent2); }
+  .seg button:disabled { opacity: .35; }
+  #chips { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+  .fchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 4px 1px 9px; border-radius: 12px; background: var(--accentbg); border: 1px solid var(--accent2); color: #cfe3ff; }
+  .fchip button { border: none; background: transparent; padding: 0 3px; }
+  .toolbar .info { color: var(--sub); font-size: 12px; white-space: nowrap; margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .toolbar > .seg, .toolbar > button { flex-shrink: 0; }
+
   #rows { flex: 1; overflow-y: auto; position: relative; user-select: none; -webkit-user-select: none; }
-  .row { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #1f232b; cursor: default; border-left: 3px solid transparent; }
-  .row:hover { background: #1a1d23; }
-  .row.sel { background: #1d2a3d; }
-  .row.cur { border-left-color: var(--accent); }
+  .row, .ghead { height: 44px; display: flex; align-items: center; gap: 10px; padding-right: 12px; border-bottom: 1px solid #1d2027; }
+  .row { cursor: default; border-left: 3px solid transparent; }
+  .row:hover { background: #191c22; }
+  .row.sel { background: var(--accentbg); }
   .row.sel:hover { background: #22324a; }
-  .row .idx { width: 30px; color: var(--sub); font-size: 12px; text-align: right; flex-shrink: 0; }
+  .row.cur { border-left-color: var(--accent); }
   .row .title { flex: 1; min-width: 0; }
-  .row .title b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-  .row .title span { display: block; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-  .row .title span i { font-style: normal; color: #b9c4d6; }
-  .catb { font-size: 11px; padding: 0 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid; }
+  .row .title b { display: flex; align-items: center; gap: 6px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .row .title b svg { width: 12px; height: 12px; color: var(--accent); }
+  .row .title > span { display: block; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .row .title > span i { font-style: normal; color: #b9c4d6; }
+  .row .title > span i.ed { color: var(--warn); }
+  .catb { font-size: 11px; padding: 0 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid; white-space: nowrap; }
   .catb.bgm { color: #8fc2ff; border-color: #2f5f96; }
-  .catb.sfx { color: #f0b184; border-color: #8a5428; }
-  .catb.unset { color: #5d6471; border-color: #333844; }
-  .chips { display: flex; gap: 4px; justify-content: flex-end; max-width: 40%; overflow: hidden; flex-shrink: 0; }
+  .catb.sfx { color: var(--sfx); border-color: #8a5428; }
+  .catb.unset { color: var(--dim); border-color: #333844; }
+  .chips { display: flex; gap: 4px; justify-content: flex-end; max-width: 42%; overflow: hidden; flex-shrink: 0; }
   .chip { font-size: 12px; padding: 0 8px; border-radius: 10px; background: #2a3f5c; color: #bcd9ff; white-space: nowrap; }
-  .chip.sfx { background: #4a3322; color: #f6cfae; }
-  .none { font-size: 12px; color: #5d6471; }
-  #marquee { position: absolute; display: none; border: 1px solid var(--accent); background: rgba(90,169,255,.18); pointer-events: none; z-index: 5; }
-  .empty { padding: 60px 20px; text-align: center; color: var(--sub); }
-  .empty p { margin: 6px 0; }
-  .empty button { margin-top: 14px; padding: 9px 22px; font-size: 15px; }
-  #resumeBox .r { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; }
-
-  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px; }
-  .now { display: flex; align-items: center; gap: 12px; }
-  .now .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  audio { width: min(520px, 50%); height: 34px; }
-  .tagbar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-  .tagbar .lbl { color: var(--sub); font-size: 12px; margin-right: 2px; }
-  .tagbar .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
-  .tagbtn { display: inline-flex; align-items: center; gap: 6px; }
-  .tagbtn .k { font-size: 11px; color: var(--sub); }
-  .tagbtn.on { background: var(--accent2); border-color: var(--accent); }
-  .tagbtn.on .k { color: #dbe9ff; }
-  .tagbtn.part { border-style: dashed; border-color: var(--accent); }
-  .catbtn.on { background: #3a3f4d; border-color: var(--text); }
-  .hint { color: var(--sub); font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
-  .opts { margin-left: auto; display: flex; gap: 14px; }
-  .opts label { cursor: pointer; display: flex; align-items: center; gap: 4px; }
-  #toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: #2b3140; border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; display: none; z-index: 20; max-width: 80vw; }
-  #dropOverlay { position: fixed; inset: 0; background: rgba(20,60,110,.75); display: none; align-items: center; justify-content: center; font-size: 22px; z-index: 30; pointer-events: none; border: 3px dashed var(--accent); }
-
-  .row .title span i.ed { color: var(--warn); }
-  .mini { display: flex; align-items: center; gap: 6px; height: 22px; }
-  .mini button { padding: 0 8px; font-size: 12px; line-height: 20px; }
-  .mini input[type=range] { flex: 1; min-width: 80px; padding: 0; height: 16px; border: none; background: transparent; accent-color: var(--accent); }
-  .mini .tm { font-size: 12px; color: var(--sub); white-space: nowrap; }
-  .row.hasmini .title > span { display: none; }
-  .ghead { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #191c22; border-bottom: 1px solid #262a33; cursor: pointer; }
-  .ghead:hover { background: #1f232b; }
-  .ghead .arr { width: 30px; text-align: right; color: var(--sub); flex-shrink: 0; }
+  .chip.sfx { background: var(--sfxbg); color: #f6cfae; }
+  .none { font-size: 12px; color: var(--dim); }
+  .ghead { background: #16191e; cursor: pointer; }
+  .ghead:hover { background: #1c2027; }
+  .ghead .arr { color: var(--sub); transition: transform .12s; }
+  .ghead.open .arr { transform: rotate(90deg); }
+  .ghead .fold { color: #d9b35a; }
   .ghead .gname { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ghead .gname small { font-weight: 400; color: var(--sub); margin-left: 8px; }
   .ghead .gtags { display: flex; gap: 4px; flex-shrink: 0; }
-  .ghead button { padding: 1px 8px; font-size: 12px; }
-  .row.ingroup { padding-left: 34px; }
-  #navFacet { max-height: 240px; overflow-y: auto; margin-top: 6px; }
-  .sub-h { font-size: 12px; color: var(--sub); margin: 8px 0 2px; }
-  .metagrid { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; margin-top: 10px; }
-  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 560px; width: 90%; }
+  .ghead button { padding: 1px 9px; font-size: 12px; visibility: hidden; }
+  .ghead:hover button { visibility: visible; }
+  #marquee { position: absolute; display: none; border: 1px solid var(--accent); background: rgba(90,169,255,.18); pointer-events: none; z-index: 5; }
+
+  .empty { padding: 50px 20px; display: flex; justify-content: center; }
+  .dropcard { max-width: 520px; width: 100%; text-align: center; border: 2px dashed var(--line); border-radius: 14px; padding: 34px 24px; color: var(--sub); }
+  .dropcard h2 { color: var(--text); font-size: 18px; margin: 0 0 6px; }
+  .dropcard p { margin: 4px 0; }
+  .dropcard .btns { display: flex; gap: 8px; justify-content: center; margin: 18px 0 8px; flex-wrap: wrap; }
+  .dropcard .btns button { padding: 8px 18px; }
+  #resumeBox { margin-top: 16px; }
+  #resumeBox .r { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; color: var(--text); }
+
+  /* 右欄：選取的歌曲 */
+  #insp { width: 310px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #inspTop { padding: 12px 12px 4px; flex-shrink: 0; }
+  .insp-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .insp-sub { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .insp-hint { font-size: 13px; color: var(--sub); line-height: 1.6; }
+  .field { display: grid; grid-template-columns: 44px 1fr; gap: 6px; align-items: center; margin-top: 8px; }
+  .field > label { font-size: 12px; color: var(--sub); }
+  .field .seg { width: 100%; }
+  .field .seg button { flex: 1; justify-content: center; padding: 3px 0; }
+  .field input.edited { border-color: #6b5320; }
+  .revert { font-size: 12px; color: var(--sub); background: transparent; border: none; padding: 0; margin: 4px 0 0 50px; text-decoration: underline; }
+  .revert:hover { color: var(--text); }
+  .tagsec { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); margin-top: 10px; padding: 10px 12px 0; }
+  .tagsec .sec-h { padding: 0; margin: 0 0 6px; }
+  .tagsec .search { flex: none; }
+  .tagsec .seg button { padding: 1px 10px; font-size: 12px; }
+  #tagPane { flex: 1; overflow-y: auto; margin: 6px -4px 0; padding: 0 4px 8px; }
+  .tgh { font-size: 11px; color: var(--dim); margin: 8px 4px 2px; }
+  .trow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px; border-radius: 6px; cursor: pointer; border: 1px dashed transparent; border-left: 2px solid transparent; }
+  .trow:hover { background: var(--panel2); }
+  .trow.rel { border-left-color: var(--accent); }
+  .trow.filt { background: var(--accentbg); }
+  .trow.dropping { border-color: var(--accent); background: #243a57; }
+  .trow .cb { width: 16px; height: 16px; border: 1px solid #4a5160; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .trow .cb svg { width: 12px; height: 12px; stroke-width: 3; }
+  .trow.on .cb { background: var(--accent2); border-color: var(--accent); }
+  .trow.part .cb { border-color: var(--accent); color: var(--accent); }
+  .trow .tname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow .tkey { width: 18px; text-align: center; flex-shrink: 0; font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+  .trow .tcnt { font-size: 12px; color: var(--sub); min-width: 18px; text-align: right; }
+  .trow .tops { display: none; gap: 2px; }
+  .trow:hover .tops { display: flex; }
+  .trow.new { color: var(--accent); }
+  .tagfoot { display: flex; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--line); flex-shrink: 0; }
+  .tagfoot button { flex: 1; justify-content: center; font-size: 13px; }
+
+  /* 播放列 */
+  footer#playerBar { display: flex; align-items: center; gap: 16px; height: 58px; padding: 0 16px; background: var(--panel); border-top: 1px solid var(--line); flex-shrink: 0; }
+  .np { width: 280px; min-width: 0; }
+  .np-t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np-s { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ctlHost { flex: 1; min-width: 0; }
+  .vol { display: flex; align-items: center; gap: 6px; color: var(--sub); }
+  .vol input { width: 90px; }
+  .mini { display: flex; align-items: center; gap: 6px; }
+  .mini button { width: 26px; height: 26px; padding: 0; justify-content: center; border-radius: 50%; }
+  .mini button[data-m="play"] { width: 32px; height: 32px; background: var(--text); color: var(--bg); border: none; }
+  .mini button[data-m="play"] svg { fill: currentColor; stroke: none; }
+  .mini input[type=range] { flex: 1; min-width: 60px; }
+  .mini .tm { font-size: 12px; color: var(--sub); white-space: nowrap; min-width: 78px; text-align: right; }
+  .row .mini { margin-top: 1px; }
+  .row .mini button { width: 20px; height: 20px; }
+  .row .mini button[data-m="play"] { width: 22px; height: 22px; }
+  .row .mini svg { width: 11px; height: 11px; }
+  .row.hasmini .title > span { display: none; }
+
+  #toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: #2b3140; border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; display: none; z-index: 50; max-width: 80vw; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  #dropOverlay { position: fixed; inset: 0; background: rgba(20,60,110,.75); display: none; align-items: center; justify-content: center; font-size: 22px; z-index: 60; pointer-events: none; border: 3px dashed var(--accent); }
+
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; max-width: 640px; width: 92%; padding: 0; }
   dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog h3 { margin: 0 0 10px; }
-  dialog .miss { max-height: 260px; overflow-y: auto; font-size: 12px; color: var(--sub); background: var(--bg); border-radius: 6px; padding: 8px; margin: 8px 0; }
-  dialog .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .dlg-h { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .dlg-h h3 { margin: 0; flex: 1; font-size: 16px; }
+  .dlg-b { padding: 6px 18px 16px; max-height: 70vh; overflow-y: auto; }
+  .dlg-b h4 { margin: 16px 0 6px; font-size: 14px; color: var(--accent); }
+  .dlg-b p, .dlg-b li { color: #c9ced8; font-size: 13px; line-height: 1.7; }
+  .dlg-b ul { margin: 4px 0; padding-left: 20px; }
+  .keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 13px; color: #c9ced8; align-items: center; }
+  .miss { max-height: 260px; overflow-y: auto; font-size: 12px; color: var(--sub); background: var(--bg); border-radius: 6px; padding: 8px; margin: 8px 0; }
+  .dlg-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 0 18px 16px; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>BGM／音效 分類標籤工具</h1>
-  <button id="btnPick" class="primary">加入資料夾</button>
-  <button id="btnAddSongs">加入單首歌曲</button>
-  <button id="btnCompat" title="「加入資料夾」失敗時使用；只能讀取，標籤需手動下載儲存">相容模式（唯讀）</button>
+<header class="top">
+  <div class="brand">BGM／音效 標籤工具</div>
+  <div class="menuwrap" id="addWrap">
+    <button id="btnAdd" class="primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>加入</button>
+    <div class="menu">
+      <button data-add="dir">加入資料夾<small>可重複加入多個；也能直接把資料夾拖進視窗</small></button>
+      <button data-add="songs">加入單首歌曲<small>可一次選多首</small></button>
+      <button data-add="compat">加入資料夾（相容模式，唯讀）<small>「加入資料夾」沒反應時使用</small></button>
+    </div>
+  </div>
+  <span id="folderName"></span>
+  <span class="grow"></span>
+  <span id="saveState"></span>
+  <button id="btnDownloadTags" class="warn" style="display:none" title="相容模式或唯讀資料夾需手動下載標籤檔">下載標籤檔</button>
+  <button class="icon ghost" id="btnUndo" title="復原（Ctrl＋Z）"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="icon ghost" id="btnRedo" title="重做（Ctrl＋Y）"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <div class="menuwrap" id="setWrap">
+    <button class="icon ghost" title="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="menu right">
+      <div class="mh">播放器位置</div>
+      <label><input type="radio" name="pmode" value="bottom" checked>底部播放列</label>
+      <label><input type="radio" name="pmode" value="inline">嵌在正在播放的那一列</label>
+      <div class="mh">播放與貼標</div>
+      <label><input type="checkbox" id="optPlayNext" checked>播完自動播下一首</label>
+      <label><input type="checkbox" id="optAutoNext">用數字鍵貼標後自動跳下一首</label>
+    </div>
+  </div>
+  <button class="icon ghost" id="btnHelp" title="操作說明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button>
   <input type="file" id="compatInput" webkitdirectory multiple style="display:none">
   <input type="file" id="songInput" multiple accept="audio/*,.flac,.ogg,.opus,.m4a,.aac,.wma" style="display:none">
-  <span id="folderName">尚未加入任何來源</span>
-  <span id="saveState"></span>
 </header>
+
+<div id="msg"><span></span><button id="msgClose" title="關閉">✕</button></div>
 
 <main>
   <aside id="side">
-    <h2>來源（可一次拖曳多個資料夾或歌曲進來）</h2>
-    <div id="navSources"></div>
-    <h2>檢視方式（依作者／專輯／資料夾分類）</h2>
-    <select id="facet" style="width:100%"><option value="none">不分類</option><option value="artist">依作者</option><option value="album">依專輯</option><option value="folder">依資料夾</option></select>
-
-    <h2>類別（可把選取的歌曲拖到這裡）</h2>
-    <div id="navCats"></div>
-    <h2>群組（BGM／音效底下的子群組，點一下即全選該群組）</h2>
-    <div id="navGroups"></div>
-    <div class="addtag"><input type="text" id="newGroup" placeholder="新增群組…（類別看下方標籤的選單）"><button id="btnAddGroup">新增</button></div>
-    <h2>標籤（可把選取的歌曲拖到標籤上）</h2>
-    <div id="navTags"></div>
-    <div class="addtag">
-      <input type="text" id="newTag" placeholder="新增標籤…">
-      <select id="newTagSet"><option value="bgm">BGM</option><option value="sfx">音效</option></select>
+    <div class="sec">
+      <div class="sec-h"><span>分類</span></div>
+      <div id="navLib"></div>
     </div>
-    <div class="addtag"><button id="btnAddTag" style="flex:1">新增標籤</button></div>
-    <h2>其他</h2>
-    <div class="addtag" style="flex-direction:column">
-      <button id="btnExport">匯出目前清單為 m3u 播放清單</button>
-      <button id="btnRemoveSongs">從清單移除選取的單首歌曲</button>
-      <button id="btnDownloadTags" class="primary" style="display:none">下載標籤檔 bgm-tags.json</button>
-      <button id="btnMissing" style="display:none">檢視找不到的檔案</button>
+    <div class="sec">
+      <div class="sec-h"><span>來源</span></div>
+      <div id="navSources"></div>
+      <button id="btnMissing" style="display:none;width:100%;margin-top:6px;justify-content:center;font-size:12px"></button>
     </div>
   </aside>
 
   <section class="list">
-    <div id="msg" style="display:none;padding:10px 14px;background:#3a2c14;color:#f1d29a;border-bottom:1px solid var(--line);font-size:13px;white-space:pre-wrap"></div>
     <div class="toolbar">
-      <input type="search" id="search" placeholder="搜尋檔名、路徑、作者或專輯…">
-      <button id="btnUndo" class="small" title="Ctrl＋Z">復原</button>
-      <button id="btnRedo" class="small" title="Ctrl＋Y">重做</button>
-      <button id="btnExpandAll" class="small" style="display:none">全部展開</button>
-      <button id="btnCollapseAll" class="small" style="display:none">全部收合</button>
-      <button id="btnPlayerMode" class="small" title="切換播放器顯示位置">播放器：底部條</button>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="search" placeholder="搜尋檔名、作者、專輯…"></div>
+      <div class="seg" id="facetSeg">
+        <button data-facet="none">清單</button><button data-facet="folder">資料夾</button><button data-facet="artist">作者</button><button data-facet="album">專輯</button>
+      </div>
+      <div class="seg" id="foldSeg" style="display:none">
+        <button id="btnExpandAll" title="全部展開">展開</button><button id="btnCollapseAll" title="全部收合">收合</button>
+      </div>
+      <div id="chips"></div>
       <span class="info" id="listInfo"></span>
+      <button id="btnExport" title="把目前清單匯出成播放器能開的 m3u 播放清單">匯出 m3u</button>
     </div>
     <div id="rows">
       <div class="empty" id="emptyState">
-        <p style="font-size:16px;color:var(--text)">先加入存放 BGM／音效的資料夾或歌曲</p>
-        <p>可按上方按鈕，或直接把資料夾、音訊檔從檔案總管<b>拖進這個視窗</b>（可一次拖多個）。</p>
-        <p>工具不會修改或移動任何音樂檔；標籤存在各資料夾內的 <code>bgm-tags.json</code>。</p>
-        <div id="resumeBox" style="display:none;margin-top:16px"></div>
-        <button class="primary" id="btnPick2">加入資料夾</button>
-        <p id="unsupported" style="color:var(--warn);display:none">這個瀏覽器不支援直接存取資料夾，請改用 Chrome 或 Edge，或使用「相容模式」。</p>
+        <div class="dropcard">
+          <h2>把 BGM／音效資料夾拖進來</h2>
+          <p>可以一次拖多個資料夾或歌曲，也可以用下面的按鈕。</p>
+          <p>工具不會修改或移動音樂檔，標籤存在各資料夾裡的 <code>bgm-tags.json</code>。</p>
+          <div class="btns">
+            <button class="primary" data-add="dir">加入資料夾</button>
+            <button data-add="songs">加入單首歌曲</button>
+          </div>
+          <p style="font-size:12px">「加入資料夾」沒反應時，改用 <a href="#" data-add="compat" style="color:var(--accent)">相容模式</a>。</p>
+          <p id="unsupported" style="color:var(--warn);display:none">這個瀏覽器不支援直接存取資料夾，請改用 Chrome 或 Edge，或使用相容模式。</p>
+          <div id="resumeBox" style="display:none"></div>
+        </div>
       </div>
       <div id="rowsInner"></div>
       <div id="marquee"></div>
     </div>
   </section>
+
+  <aside id="insp">
+    <div id="inspTop"></div>
+    <div class="tagsec">
+      <div class="sec-h"><span id="tagHead">標籤</span><div class="seg" id="tagTabs"><button data-tab="bgm">BGM</button><button data-tab="sfx">音效</button></div></div>
+      <div class="search" style="width:100%"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="tagSearch" placeholder="搜尋或輸入新標籤，按 Enter"></div>
+      <div id="tagPane"></div>
+      <div class="tagfoot" id="tagFoot"></div>
+    </div>
+  </aside>
 </main>
 
-<footer>
-  <div class="now" id="nowBar">
-    <div class="t" id="nowTitle">（未播放）</div>
-    <audio id="player" controls></audio>
-  </div>
-  <div class="tagbar" id="tagbar"><span class="lbl">請先選一首歌</span></div>
-  <div class="hint">
-    <span><b>單擊</b>播放　<b>Ctrl／Shift＋單擊</b>多選　<b>拖曳空白處</b>框選　<b>Ctrl＋A</b>全選　<b>Esc</b>取消選取</span>
-    <span><b>1–9</b>切換標籤　<b>Del</b>清除標籤　<b>F2</b>編輯資訊　<b>B／E／U</b>設為 BGM／音效／未指定　<b>Ctrl＋Z／Y</b>復原／重做　<b>空白鍵</b>播放／暫停　<b>↑↓</b>換歌（加 Shift 延伸選取）</span>
-    <span class="opts">
-      <label><input type="checkbox" id="optAutoNext" checked>貼標後自動跳下一首（單首時）</label>
-      <label><input type="checkbox" id="optPlayNext" checked>播完自動播下一首</label>
-    </span>
-  </div>
+<footer id="playerBar">
+  <div class="np"><div class="np-t" id="npTitle">未播放</div><div class="np-s" id="npSub">點清單中的歌曲開始播放</div></div>
+  <div id="ctlHost"></div>
+  <div class="vol" title="音量"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><input type="range" id="vol" min="0" max="100" value="80"></div>
 </footer>
+<audio id="player" preload="metadata"></audio>
 
 <div id="toast"></div>
 <div id="dropOverlay">放開以加入資料夾／歌曲</div>
 
-<dialog id="dlgMeta">
-  <h3>編輯歌曲資訊</h3>
-  <p id="metaCount" style="margin:0;color:var(--sub)"></p>
-  <div class="metagrid">
-    <label>標題</label><input type="text" id="meta_title">
-    <label>作者</label><input type="text" id="meta_artist">
-    <label>專輯</label><input type="text" id="meta_album">
-  </div>
-  <p class="hint">修改後的資訊像標籤一樣存在 bgm-tags.json，不會改動音樂檔本身。同時編輯多首時，沒有動過的欄位不會被更動。</p>
-  <div class="btns">
-    <button id="btnMetaRevert">還原為檔案內建值</button>
-    <button id="btnMetaCancel">取消</button>
-    <button id="btnMetaApply" class="primary">套用</button>
+<dialog id="dlgHelp">
+  <div class="dlg-h"><h3>操作說明</h3><button class="icon ghost" data-close>✕</button></div>
+  <div class="dlg-b">
+    <h4>畫面分成三欄</h4>
+    <ul>
+      <li><b>左欄</b>：分類（BGM、音效與底下的群組）與來源資料夾。點一下就只看那一類。</li>
+      <li><b>中間</b>：歌曲清單。上方可切換「清單／資料夾／作者／專輯」的檢視方式。</li>
+      <li><b>右欄</b>：目前選取的歌曲。在這裡設定類別、群組、標題／作者／專輯，以及貼標籤。</li>
+    </ul>
+    <h4>選取</h4>
+    <ul>
+      <li>單擊一首：選取並播放。</li>
+      <li><kbd>Ctrl</kbd>＋單擊加選，<kbd>Shift</kbd>＋單擊連選，在清單上拖曳可框選。</li>
+      <li>資料夾、作者、專輯檢視中，群組標題上的「選取」會選取整組。</li>
+      <li>點左欄的群組，會篩選並選取該群組的全部歌曲。</li>
+    </ul>
+    <h4>貼標籤（一首可以有很多個標籤）</h4>
+    <ul>
+      <li>選取歌曲後，點右欄的標籤就加上；全部都有時再點一次就移除。方塊顯示 ✓ 表示全部都有，– 表示部分有。</li>
+      <li>已套用的標籤排在最上面，接著是「常一起使用」與最近用過的標籤。</li>
+      <li>在標籤搜尋框輸入新名稱按 Enter，會建立標籤並直接套用到選取的歌曲。</li>
+      <li>也可以把選取的歌曲拖到右欄的標籤、左欄的類別或群組上。</li>
+      <li>沒有選取歌曲時，點標籤會篩選清單；滑鼠移到標籤上，可以改名或刪除。</li>
+    </ul>
+    <h4>類別與群組</h4>
+    <ul>
+      <li>每首歌屬於 BGM、音效或未指定。BGM 和音效各自有一套標籤和群組。</li>
+      <li>群組像資料夾，例如 BGM 底下的「城鎮」。在左欄類別名稱旁按 ＋ 新增群組。</li>
+      <li>對未指定類別的歌貼標籤或加入群組，會自動歸到該標籤或群組的類別。</li>
+    </ul>
+    <h4>編輯歌曲資訊</h4>
+    <ul>
+      <li>右欄可修改標題、作者、專輯，按 Enter 或點別處就套用。修改存在標籤檔裡，不會改動音樂檔。</li>
+      <li>選取多首時，只會修改你動過的欄位。</li>
+    </ul>
+    <h4>儲存</h4>
+    <ul>
+      <li>「加入資料夾」的來源會自動存到該資料夾的 <code>bgm-tags.json</code>。</li>
+      <li>相容模式只能讀取，改完要按右上角「下載標籤檔」，再覆蓋到原資料夾。</li>
+      <li>單首歌曲的標籤只存在瀏覽器裡。</li>
+      <li>匯出 m3u：把目前清單存成播放清單，VLC、foobar2000 等播放器可以直接開；請把它放在音樂資料夾裡。</li>
+    </ul>
+    <h4>快捷鍵</h4>
+    <div class="keys">
+      <span><kbd>空白鍵</kbd></span><span>播放／暫停</span>
+      <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>上一首／下一首（加 Shift 延伸選取）</span>
+      <span><kbd>1</kbd>–<kbd>9</kbd></span><span>切換目前類別的第 1–9 個標籤</span>
+      <span><kbd>B</kbd> <kbd>E</kbd> <kbd>U</kbd></span><span>設為 BGM／音效／未指定</span>
+      <span><kbd>Del</kbd></span><span>清除選取歌曲的全部標籤</span>
+      <span><kbd>F2</kbd></span><span>編輯標題、作者、專輯</span>
+      <span><kbd>/</kbd></span><span>跳到標籤搜尋框</span>
+      <span><kbd>Ctrl</kbd>＋<kbd>A</kbd></span><span>全選目前清單</span>
+      <span><kbd>Esc</kbd></span><span>取消選取</span>
+      <span><kbd>Ctrl</kbd>＋<kbd>Z</kbd> ／ <kbd>Y</kbd></span><span>復原／重做</span>
+    </div>
   </div>
 </dialog>
 
 <dialog id="dlgMissing">
-  <h3>找不到的檔案</h3>
-  <p style="margin:0;color:var(--sub)">這些檔案有標籤紀錄，但目前清單中找不到，可能被改名、移動或刪除。</p>
-  <div class="miss" id="missList"></div>
-  <div class="btns">
-    <button id="btnMissClear">移除這些紀錄</button>
-    <button id="btnMissClose">關閉</button>
+  <div class="dlg-h"><h3>找不到的檔案</h3><button class="icon ghost" data-close>✕</button></div>
+  <div class="dlg-b">
+    <p>這些檔案有標籤紀錄，但目前清單中找不到，可能被改名、移動或刪除。</p>
+    <div class="miss" id="missList"></div>
   </div>
+  <div class="dlg-btns"><button id="btnMissClear">移除這些紀錄</button><button data-close>關閉</button></div>
 </dialog>
 
 <script>
@@ -240,12 +391,29 @@
   const AUDIO_EXT = ['mp3', 'wav', 'flac', 'ogg', 'oga', 'm4a', 'aac', 'opus', 'wma'];
   const TAG_FILE = 'bgm-tags.json';
   const SONGS_SRC = '單首歌曲';
-  const ROW_H = 46;
+  const ROW_H = 44;
   const SETS = ['bgm', 'sfx'];
   const SET_LABEL = { bgm: 'BGM', sfx: '音效' };
   const DEFAULT_TAGS = {
     bgm: ['戰鬥', '日常', '悲傷', '緊張', '輕鬆'],
     sfx: ['打擊', '爆炸', '腳步', 'UI', '環境', '人聲'],
+  };
+  const IC = {
+    chev: '<svg class="arr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+    folder: '<svg class="fold" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    person: '<svg class="fold" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    disc: '<svg class="fold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+    dash: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+    prev: '<svg viewBox="0 0 24 24"><path d="M19 5 9 12l10 7zM5 5v14"/></svg>',
+    next: '<svg viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></svg>',
+    note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
   };
 
   const $ = id => document.getElementById(id);
@@ -253,20 +421,17 @@
 
   const state = {
     sources: [],           // { id, kind:'dir'|'files', name, handle, writable, compat, hasTagFile, files:[], handles:[] }
-    files: [],             // { path, rel, name, src, handle | file }
-    fileMap: new Map(),
-    meta: new Map(),       // path -> { title, artist, album }
-    metaCache: {},         // path|size|mtime -> meta
+    files: [], fileMap: new Map(),
+    meta: new Map(), metaCache: {},
     backup: null,
     data: newData(),
-    catFilter: 'all', tagFilter: null, query: '',
+    catFilter: 'all', tagFilter: null, groupFilter: null, untaggedOnly: false, query: '',
+    facet: 'none', expanded: new Set(), allHeadKeys: [], display: [], dispPos: new Map(), matchCount: 0,
     list: [], indexMap: new Map(),
     curPath: null,
     sel: new Set(), anchor: -1, focus: -1,
-    lastSet: 'bgm',
-    groupFilter: null,     // { set, name }（name 為 '__none' 表示未分群組）
-    facet: 'none', expanded: new Set(), groupsView: [], display: [], dispPos: new Map(), matchCount: 0,
-    playerMode: 'bottom',  // 'bottom'：底部長條；'inline'：嵌在正在播放的那一列
+    lastSet: 'bgm', recent: { bgm: [], sfx: [] },
+    playerMode: 'bottom',
     undo: [], redo: [],
     dirty: false, saveTimer: null, saving: false,
     scanToken: 0, objectUrl: null, nextId: 1,
@@ -274,34 +439,32 @@
 
   function newData() { return { version: 2, tagSets: { bgm: [], sfx: [] }, groups: { bgm: [], sfx: [] }, cats: {}, grp: {}, meta: {}, files: {} }; }
   const isStr = x => typeof x === 'string';
-
-  /* ---------- 小工具 ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const extOf = n => { const i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); };
+  const baseName = n => n.replace(/\.[^.]+$/, '');
   const tagsOf = p => state.data.files[p] || [];
   const catOf = p => state.data.cats[p] || '';
   const groupOf = p => { const g = state.data.grp[p], c = state.data.cats[p]; return g && c && state.data.groups[c].includes(g) ? g : ''; };
+  const ready = () => state.sources.length > 0;
   function effMeta(f) {
     const base = state.meta.get(f.path) || {};
     const o = state.data.meta[f.path];
     return o ? Object.assign({}, base, o) : base;
   }
   function facetValue(f) {
-    if (state.facet === 'folder') return f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '（根目錄）';
     const m = effMeta(f);
     return (state.facet === 'artist' ? m.artist : m.album) || '（未知）';
   }
-  const ready = () => state.sources.length > 0;
 
   function setSaveState(text, cls) { const el = $('saveState'); el.textContent = text; el.className = cls || ''; }
-  function showMsg(text) { const el = $('msg'); if (!text) { el.style.display = 'none'; return; } el.textContent = text; el.style.display = ''; }
+  function showMsg(text) { const el = $('msg'); if (!text) { el.style.display = 'none'; return; } el.firstElementChild.textContent = text; el.style.display = 'flex'; }
   let toastTimer = null;
   function toast(text) {
     const el = $('toast'); el.textContent = text; el.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
   }
 
-  /* ---------- 記住上次的資料（IndexedDB／localStorage，失敗就略過） ---------- */
+  /* ---------- 記住上次的資料 ---------- */
   const store = {
     db: null,
     async open() {
@@ -328,17 +491,24 @@
     },
   };
   function saveUi() {
-    try { localStorage.setItem('bgm-tagger-ui', JSON.stringify({ catFilter: state.catFilter, autoNext: $('optAutoNext').checked, playNext: $('optPlayNext').checked, facet: state.facet, playerMode: state.playerMode })); } catch (e) {}
+    try {
+      localStorage.setItem('bgm-tagger-ui', JSON.stringify({
+        catFilter: state.catFilter, facet: state.facet, playerMode: state.playerMode, recent: state.recent,
+        autoNext: $('optAutoNext').checked, playNext: $('optPlayNext').checked, vol: $('vol').value,
+      }));
+    } catch (e) {}
   }
   function loadUi() {
     try {
       const u = JSON.parse(localStorage.getItem('bgm-tagger-ui') || 'null');
       if (!u) return;
       if (['all', 'bgm', 'sfx', 'unset'].includes(u.catFilter)) state.catFilter = u.catFilter;
-      if (typeof u.autoNext === 'boolean') $('optAutoNext').checked = u.autoNext;
-      if (typeof u.playNext === 'boolean') $('optPlayNext').checked = u.playNext;
       if (['none', 'artist', 'album', 'folder'].includes(u.facet)) state.facet = u.facet;
       if (u.playerMode === 'inline' || u.playerMode === 'bottom') state.playerMode = u.playerMode;
+      if (u.recent && typeof u.recent === 'object') for (const s of SETS) if (Array.isArray(u.recent[s])) state.recent[s] = u.recent[s].filter(isStr).slice(0, 12);
+      if (typeof u.autoNext === 'boolean') $('optAutoNext').checked = u.autoNext;
+      if (typeof u.playNext === 'boolean') $('optPlayNext').checked = u.playNext;
+      if (u.vol !== undefined) $('vol').value = u.vol;
     } catch (e) {}
   }
   function persistSources() {
@@ -356,7 +526,7 @@
   }
 
   /* ---------- 標籤資料 ---------- */
-  function parseTagObj(obj) {            // 讀 bgm-tags.json（相容舊版：只有 tags 的版本視為 BGM）
+  function parseTagObj(obj) {
     const d = newData();
     if (obj && typeof obj.tagSets === 'object' && obj.tagSets) {
       for (const s of SETS) if (Array.isArray(obj.tagSets[s])) d.tagSets[s] = obj.tagSets[s].filter(isStr);
@@ -390,43 +560,41 @@
 
   function mergeInto(prefix, d) {
     for (const s of SETS) for (const t of d.tagSets[s]) if (!state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+    for (const s of SETS) for (const g of d.groups[s]) if (!state.data.groups[s].includes(g)) state.data.groups[s].push(g);
     for (const [p, arr] of Object.entries(d.files)) state.data.files[prefix + p] = arr;
     for (const [p, c] of Object.entries(d.cats)) state.data.cats[prefix + p] = c;
-    for (const s of SETS) for (const g of d.groups[s]) if (!state.data.groups[s].includes(g)) state.data.groups[s].push(g);
     for (const [p, g] of Object.entries(d.grp)) state.data.grp[prefix + p] = g;
     for (const [p, m] of Object.entries(d.meta)) state.data.meta[prefix + p] = m;
   }
 
-  function adoptBackup(src) {            // 資料夾裡沒有標籤檔時，從瀏覽器備份取回
+  function adoptBackup(src) {
     const b = state.backup;
     if (!b) return 0;
     const prefix = src.name + '/';
     let n = 0;
-    if (b.files) for (const [p, arr] of Object.entries(b.files)) {
-      if (p.startsWith(prefix) && !(p in state.data.files) && Array.isArray(arr)) { state.data.files[p] = arr.filter(isStr); n++; }
+    const take = (obj, dst, ok) => {
+      if (!obj) return;
+      for (const [p, v] of Object.entries(obj)) if (p.startsWith(prefix) && !(p in dst) && ok(v)) { dst[p] = v; n++; }
+    };
+    take(b.files, state.data.files, v => Array.isArray(v));
+    take(b.cats, state.data.cats, v => SETS.includes(v));
+    take(b.grp, state.data.grp, isStr);
+    take(b.meta, state.data.meta, v => v && typeof v === 'object');
+    if (n) for (const s of SETS) {
+      if (b.tagSets && Array.isArray(b.tagSets[s])) for (const t of b.tagSets[s]) if (isStr(t) && !state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+      if (b.groups && Array.isArray(b.groups[s])) for (const g of b.groups[s]) if (isStr(g) && !state.data.groups[s].includes(g)) state.data.groups[s].push(g);
     }
-    if (b.cats) for (const [p, c] of Object.entries(b.cats)) {
-      if (p.startsWith(prefix) && !(p in state.data.cats) && SETS.includes(c)) { state.data.cats[p] = c; n++; }
-    }
-    if (b.grp) for (const [p, g] of Object.entries(b.grp)) {
-      if (p.startsWith(prefix) && !(p in state.data.grp) && isStr(g)) { state.data.grp[p] = g; n++; }
-    }
-    if (b.meta) for (const [p, m] of Object.entries(b.meta)) {
-      if (p.startsWith(prefix) && !(p in state.data.meta) && m && typeof m === 'object') { state.data.meta[p] = m; n++; }
-    }
-    if (n && b.groups) for (const s of SETS) if (Array.isArray(b.groups[s])) for (const g of b.groups[s]) if (isStr(g) && !state.data.groups[s].includes(g)) state.data.groups[s].push(g);
-    if (n && b.tagSets) for (const s of SETS) if (Array.isArray(b.tagSets[s])) for (const t of b.tagSets[s]) if (isStr(t) && !state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
     return n;
   }
 
   function ensureTags() {
-    for (const [p, g] of Object.entries(state.data.grp)) {
-      const s = state.data.cats[p] || 'bgm';
-      if (!state.data.groups[s].includes(g)) state.data.groups[s].push(g);
-    }
     for (const [p, arr] of Object.entries(state.data.files)) {
       const s = state.data.cats[p] || 'bgm';
       for (const t of arr) if (!state.data.tagSets[s].includes(t)) state.data.tagSets[s].push(t);
+    }
+    for (const [p, g] of Object.entries(state.data.grp)) {
+      const s = state.data.cats[p] || 'bgm';
+      if (!state.data.groups[s].includes(g)) state.data.groups[s].push(g);
     }
     if (!state.data.tagSets.bgm.length && !state.data.tagSets.sfx.length) {
       state.data.tagSets.bgm = DEFAULT_TAGS.bgm.slice();
@@ -434,43 +602,48 @@
     }
   }
 
-  function subData(src) {                // 某個資料夾自己的標籤檔內容（路徑為資料夾內的相對路徑）
+  function subData(src) {
     const prefix = src.name + '/';
     const d = { version: 2, tagSets: { bgm: state.data.tagSets.bgm.slice(), sfx: state.data.tagSets.sfx.slice() }, groups: { bgm: state.data.groups.bgm.slice(), sfx: state.data.groups.sfx.slice() }, cats: {}, grp: {}, meta: {}, files: {} };
     let n = 0;
-    for (const [p, g] of Object.entries(state.data.grp)) if (g && p.startsWith(prefix)) { d.grp[p.slice(prefix.length)] = g; n++; }
-    for (const [p, m] of Object.entries(state.data.meta)) if (p.startsWith(prefix) && Object.keys(m).length) { d.meta[p.slice(prefix.length)] = m; n++; }
-    for (const [p, c] of Object.entries(state.data.cats)) if (c && p.startsWith(prefix)) { d.cats[p.slice(prefix.length)] = c; n++; }
-    for (const [p, arr] of Object.entries(state.data.files)) if (arr.length && p.startsWith(prefix)) { d.files[p.slice(prefix.length)] = arr; n++; }
+    const put = (obj, dst, ok) => { for (const [p, v] of Object.entries(obj)) if (ok(v) && p.startsWith(prefix)) { dst[p.slice(prefix.length)] = v; n++; } };
+    put(state.data.cats, d.cats, v => !!v);
+    put(state.data.grp, d.grp, v => !!v);
+    put(state.data.meta, d.meta, v => Object.keys(v).length > 0);
+    put(state.data.files, d.files, v => v.length > 0);
     d.__n = n;
     return d;
   }
   const jsonOf = d => { const c = Object.assign({}, d); delete c.__n; return JSON.stringify(c, null, 2); };
 
   function cleanData() {
-    for (const k of Object.keys(state.data.files)) if (!state.data.files[k].length) delete state.data.files[k];
-    for (const k of Object.keys(state.data.cats)) if (!state.data.cats[k]) delete state.data.cats[k];
-    for (const k of Object.keys(state.data.grp)) if (!state.data.grp[k]) delete state.data.grp[k];
-    for (const k of Object.keys(state.data.meta)) if (!Object.keys(state.data.meta[k]).length) delete state.data.meta[k];
+    const d = state.data;
+    for (const k of Object.keys(d.files)) if (!d.files[k].length) delete d.files[k];
+    for (const k of Object.keys(d.cats)) if (!d.cats[k]) delete d.cats[k];
+    for (const k of Object.keys(d.grp)) if (!d.grp[k]) delete d.grp[k];
+    for (const k of Object.keys(d.meta)) if (!Object.keys(d.meta[k]).length) delete d.meta[k];
   }
+  const allRecordMaps = () => [state.data.files, state.data.cats, state.data.grp, state.data.meta];
 
   /* ---------- 復原／重做 ---------- */
   function pushUndo() {
     state.undo.push(JSON.stringify(state.data));
-    if (state.undo.length > 60) state.undo.shift();
+    if (state.undo.length > 80) state.undo.shift();
     state.redo = [];
+    updateUndoBtns();
   }
+  function updateUndoBtns() { $('btnUndo').disabled = !state.undo.length; $('btnRedo').disabled = !state.redo.length; }
   function undo() {
     if (!state.undo.length) { toast('沒有可以復原的動作'); return; }
     state.redo.push(JSON.stringify(state.data));
     state.data = JSON.parse(state.undo.pop());
-    scheduleSave(); refresh(); toast('已復原');
+    scheduleSave(); refresh(); updateUndoBtns(); toast('已復原');
   }
   function redo() {
     if (!state.redo.length) { toast('沒有可以重做的動作'); return; }
     state.undo.push(JSON.stringify(state.data));
     state.data = JSON.parse(state.redo.pop());
-    scheduleSave(); refresh(); toast('已重做');
+    scheduleSave(); refresh(); updateUndoBtns(); toast('已重做');
   }
 
   /* ---------- 儲存 ---------- */
@@ -479,18 +652,18 @@
 
   function scheduleSave() {
     cleanData();
-    store.set('data:global', JSON.stringify(state.data));      // 瀏覽器內的備份
+    store.set('data:global', JSON.stringify(state.data));
     state.backup = JSON.parse(JSON.stringify(state.data));
     $('btnDownloadTags').style.display = manualSources().length ? '' : 'none';
-    if (manualSources().length) { state.dirty = true; }
+    if (manualSources().length) state.dirty = true;
     if (writableSources().length) {
-      setSaveState('尚未儲存…');
+      setSaveState('儲存中…');
       clearTimeout(state.saveTimer);
       state.saveTimer = setTimeout(saveNow, 600);
     } else if (manualSources().length) {
-      setSaveState('有尚未下載的變更（請按「下載標籤檔」）', 'err');
+      setSaveState('有變更尚未下載', 'err');
     } else {
-      setSaveState('已存在瀏覽器備份', 'ok');
+      setSaveState('已存在瀏覽器', 'ok');
     }
   }
 
@@ -510,8 +683,9 @@
       } catch (e) { errs.push(s.name + '：' + e.message); }
     }
     state.saving = false;
+    state.saveTimer = null;
     if (errs.length) setSaveState('儲存失敗：' + errs.join('；'), 'err');
-    else setSaveState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }) + (manualSources().length ? '（部分來源需手動下載）' : ''), 'ok');
+    else setSaveState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + (manualSources().length ? '（部分需手動下載）' : ''), 'ok');
   }
 
   function downloadTags() {
@@ -527,8 +701,8 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }, i * 500));
     state.dirty = false;
-    setSaveState('已下載標籤檔，請分別覆蓋到對應的資料夾', 'ok');
-    if (ms.length > 1) toast('共 ' + ms.length + ' 個資料夾，依序下載：' + ms.map(s => s.name).join('、') + '（檔名相同，請依下載順序分別覆蓋）');
+    setSaveState('已下載，請覆蓋到對應資料夾', 'ok');
+    if (ms.length > 1) toast('共 ' + ms.length + ' 個資料夾，依序下載：' + ms.map(s => s.name).join('、') + '（檔名相同，請依順序分別覆蓋）');
   }
 
   /* ---------- 加入來源 ---------- */
@@ -546,14 +720,14 @@
   async function pickFolder() {
     showMsg('');
     if (!window.showDirectoryPicker) {
-      showMsg('這個瀏覽器不支援直接存取資料夾，請改用 Chrome／Edge，或使用「相容模式（唯讀）」。\n' + envInfo());
+      showMsg('這個瀏覽器不支援直接存取資料夾，請改用 Chrome／Edge，或使用相容模式。\n' + envInfo());
       return;
     }
     let handle;
     try {
       handle = await window.showDirectoryPicker({ id: 'bgm-tagger', mode: 'readwrite' });
     } catch (e) {
-      if (e.name !== 'AbortError') showMsg('無法開啟資料夾選擇視窗：' + e.name + '：' + e.message + '\n可改用上方的「相容模式（唯讀）」。\n' + envInfo());
+      if (e.name !== 'AbortError') showMsg('無法開啟資料夾選擇視窗：' + e.name + '：' + e.message + '\n可改用「加入」選單裡的相容模式。\n' + envInfo());
       return;
     }
     await addDirHandle(handle, true);
@@ -574,7 +748,7 @@
       $('folderName').textContent = '掃描中：' + handle.name + ' …';
       let perm = await handle.queryPermission({ mode: 'readwrite' });
       if (perm !== 'granted' && askPerm) perm = await handle.requestPermission({ mode: 'readwrite' });
-      let writable = perm === 'granted';
+      const writable = perm === 'granted';
       if (!writable) {
         let p2 = await handle.queryPermission({ mode: 'read' });
         if (p2 !== 'granted' && askPerm) p2 = await handle.requestPermission({ mode: 'read' });
@@ -597,13 +771,14 @@
       state.sources.push(src);
       let adopted = 0;
       if (obj) mergeInto(src.name + '/', parseTagObj(obj));
-      else { adopted = adoptBackup(src); if (adopted) toast('「' + src.name + '」沒有標籤檔，已從瀏覽器備份恢復標籤'); }
-      if (!writable) showMsg('「' + src.name + '」只有讀取權限，標籤無法直接寫入，請按左側「下載標籤檔」。');
+      else { adopted = adoptBackup(src); if (adopted) toast('「' + src.name + '」沒有標籤檔，已從瀏覽器備份恢復'); }
+      if (!writable) showMsg('「' + src.name + '」只有讀取權限，標籤無法直接寫入，請按右上角「下載標籤檔」。');
+      if (state.facet === 'folder') state.expanded.add(src.name);
       afterSourcesChanged();
       if (adopted && writable) scheduleSave();
     } catch (e) {
       showMsg('加入資料夾失敗：' + e.name + '：' + e.message +
-        '\n如果是以雙擊（file://）方式開啟，Chrome 可能不允許這個功能，請改用上方的「相容模式（唯讀）」。\n' + envInfo());
+        '\n如果是以雙擊（file://）方式開啟，Chrome 可能不允許這個功能，請改用「加入」選單裡的相容模式。\n' + envInfo());
       afterSourcesChanged();
     }
   }
@@ -625,9 +800,10 @@
       if (tagFile) { try { obj = JSON.parse(await tagFile.text()); src.hasTagFile = true; } catch (e) { showMsg('標籤檔格式有誤，將以空白標籤開始。'); } }
       state.sources.push(src);
       if (obj) mergeInto(src.name + '/', parseTagObj(obj));
-      else if (adoptBackup(src)) toast('資料夾裡沒有標籤檔，已從瀏覽器備份恢復標籤');
+      else if (adoptBackup(src)) toast('資料夾裡沒有標籤檔，已從瀏覽器備份恢復');
+      if (state.facet === 'folder') state.expanded.add(src.name);
       afterSourcesChanged();
-      showMsg('相容模式：瀏覽器不讓網頁直接寫入資料夾。標籤改完後請按左側「下載標籤檔」，再把下載的 bgm-tags.json 覆蓋到音樂資料夾。');
+      showMsg('相容模式：瀏覽器不讓網頁直接寫入資料夾。改完標籤後請按右上角「下載標籤檔」，再把 bgm-tags.json 覆蓋到「' + src.name + '」資料夾。');
     } catch (e) {
       showMsg('相容模式讀取失敗：' + e.name + '：' + e.message);
     }
@@ -650,7 +826,6 @@
     while (used.has(base + ' (' + n + ')' + ext)) n++;
     return base + ' (' + n + ')' + ext;
   }
-
   async function addSongHandles(handles) {
     const src = songsSource();
     let added = 0;
@@ -678,12 +853,17 @@
     finishSongs(src, added);
   }
   function finishSongs(src, added) {
-    if (!added) { toast('沒有加入新的歌曲（可能已存在，或不是支援的音訊格式）'); if (!src.files.length) state.sources = state.sources.filter(s => s !== src); afterSourcesChanged(); return; }
+    if (!added) {
+      toast('沒有加入新的歌曲（可能已存在，或不是支援的音訊格式）');
+      if (!src.files.length) state.sources = state.sources.filter(s => s !== src);
+      afterSourcesChanged();
+      return;
+    }
     adoptBackup(src);
+    if (state.facet === 'folder') state.expanded.add(src.name);
     afterSourcesChanged();
     toast('已加入 ' + added + ' 首單首歌曲');
   }
-
   async function pickSongs() {
     showMsg('');
     if (window.showOpenFilePicker) {
@@ -707,7 +887,7 @@
     ensureTags();
     $('emptyState').style.display = ready() ? 'none' : '';
     if (!ready()) { inner.innerHTML = ''; inner.style.height = ''; }
-    $('folderName').textContent = ready() ? state.sources.length + ' 個來源，共 ' + state.files.length + ' 首' : '尚未加入任何來源';
+    $('folderName').textContent = ready() ? state.sources.length + ' 個來源・' + state.files.length + ' 首' : '';
     $('btnDownloadTags').style.display = manualSources().length ? '' : 'none';
     refresh();
     persistSources();
@@ -719,13 +899,13 @@
     const s = state.sources.find(x => x.id === id);
     if (!s) return;
     const note = s.kind === 'dir' && s.handle && s.writable
-      ? '標籤已經存在該資料夾的 bgm-tags.json 裡，之後再加入還會讀回來。'
-      : '這個來源的標籤只存在瀏覽器備份與你下載的標籤檔裡，移除後清單中的標籤紀錄會一併清掉。';
+      ? '標籤已存在該資料夾的 bgm-tags.json，之後再加入還會讀回來。'
+      : '這個來源的標籤只存在瀏覽器備份與你下載的標籤檔裡，移除後清單中的紀錄會一併清掉。';
     if (!confirm('從清單移除「' + s.name + '」？\n不會刪除任何音樂檔。\n' + note)) return;
     (async () => {
       if (writableSources().length) { clearTimeout(state.saveTimer); await saveNow(); }
       const prefix = s.name + '/';
-      for (const o of [state.data.files, state.data.cats, state.data.grp, state.data.meta]) for (const k of Object.keys(o)) if (k.startsWith(prefix)) delete o[k];
+      for (const o of allRecordMaps()) for (const k of Object.keys(o)) if (k.startsWith(prefix)) delete o[k];
       state.sources = state.sources.filter(x => x !== s);
       afterSourcesChanged();
       scheduleSave();
@@ -734,30 +914,41 @@
 
   function removeSelectedSongs() {
     const t = targetFiles().filter(f => f.src.kind === 'files');
-    if (!t.length) { toast('請先選取要移除的「單首歌曲」'); return; }
+    if (!t.length) return;
     if (!confirm('從清單移除 ' + t.length + ' 首單首歌曲？\n不會刪除檔案，但它們的標籤紀錄會一併清掉。')) return;
     const src = t[0].src;
     const rm = new Set(t.map(f => f.path));
     src.files = src.files.filter(f => !rm.has(f.path));
     src.handles = src.files.map(f => f.handle).filter(Boolean);
-    for (const p of rm) for (const o of [state.data.files, state.data.cats, state.data.grp, state.data.meta]) delete o[p];
+    for (const p of rm) for (const o of allRecordMaps()) delete o[p];
     if (!src.files.length) state.sources = state.sources.filter(s => s !== src);
     afterSourcesChanged();
     scheduleSave();
   }
 
-  /* ---------- 目標（選取的歌；沒選取時就是正在播的那首） ---------- */
+  /* ---------- 選取對象與編輯動作 ---------- */
   function targetFiles() {
     if (state.sel.size) return Array.from(state.sel).map(p => state.fileMap.get(p)).filter(Boolean);
-    const f = state.fileMap.get(state.curPath);
-    return f ? [f] : [];
+    return [];
   }
 
+  // 目前要操作哪一套標籤：選取的歌類別一致就用那一類，否則看左欄篩選，再不然用上次的
   function activeSet() {
-    const cats = new Set(targetFiles().map(f => catOf(f.path)).filter(Boolean));
-    if (cats.size === 1) state.lastSet = [...cats][0];
-    else if (state.catFilter === 'bgm' || state.catFilter === 'sfx') state.lastSet = state.catFilter;
+    const lock = lockedSet();
+    if (lock) return lock;
     return state.lastSet;
+  }
+  function lockedSet() {
+    const cats = new Set(targetFiles().map(f => catOf(f.path)).filter(Boolean));
+    if (cats.size === 1) return [...cats][0];
+    if (!targetFiles().length && (state.catFilter === 'bgm' || state.catFilter === 'sfx')) return state.catFilter;
+    return null;
+  }
+
+  function pushRecent(set, tag) {
+    const r = state.recent[set].filter(t => t !== tag);
+    r.unshift(tag);
+    state.recent[set] = r.slice(0, 12);
   }
 
   function applyTag(tag, set, mode) {   // mode: 'toggle' | 'add'
@@ -776,27 +967,35 @@
       else if (i < 0) arr.push(tag);
       if (arr.length) state.data.files[f.path] = arr; else delete state.data.files[f.path];
     }
+    if (!(mode === 'toggle' && allHave)) pushRecent(set, tag);
+    state.lastSet = set;
     if (skipped) toast('有 ' + skipped + ' 首類別不同，已略過');
     scheduleSave();
     return eligible.length;
   }
 
   function clearTags() {
-    const t = targetFiles().filter(f => tagsOf(f.path).length);
-    if (!targetFiles().length) return;
+    const all = targetFiles();
+    if (!all.length) return;
+    const t = all.filter(f => tagsOf(f.path).length);
     if (!t.length) { toast('選取的歌曲本來就沒有標籤'); return; }
     pushUndo();
     for (const f of t) delete state.data.files[f.path];
     scheduleSave();
     afterChange(false);
-    toast('已清除 ' + t.length + ' 首的標籤（可按 Ctrl＋Z 復原）');
+    toast('已清除 ' + t.length + ' 首的標籤（Ctrl＋Z 可復原）');
   }
 
-  function setCategory(cat) {   // cat: 'bgm' | 'sfx' | ''
+  function setCategory(cat) {   // 'bgm' | 'sfx' | ''
     const t = targetFiles();
     if (!t.length) return;
     pushUndo();
-    for (const f of t) { if (cat) state.data.cats[f.path] = cat; else delete state.data.cats[f.path]; }
+    for (const f of t) {
+      if (cat) {
+        if (catOf(f.path) && catOf(f.path) !== cat) delete state.data.grp[f.path];   // 換類別時群組不再適用
+        state.data.cats[f.path] = cat;
+      } else { delete state.data.cats[f.path]; delete state.data.grp[f.path]; }
+    }
     if (cat) state.lastSet = cat;
     scheduleSave();
     afterChange(false);
@@ -811,20 +1010,19 @@
     if (advance && single && $('optAutoNext').checked && prevIdx >= 0) {
       const n = state.indexMap.has(prevPath) ? prevIdx + 1 : prevIdx;
       if (n < state.list.length) { refresh(); playIndex(n); return; }
-      state.curPath = null; state.sel.clear(); state.focus = state.anchor = -1;
     }
     refresh();
   }
 
   function addTagName(name, set) {
     name = name.trim();
-    if (!name) return;
-    if (state.data.tagSets[set].includes(name)) { toast('「' + SET_LABEL[set] + '」裡已經有「' + name + '」'); return; }
+    if (!name) return false;
+    if (state.data.tagSets[set].includes(name)) return true;
     pushUndo();
     state.data.tagSets[set].push(name);
-    scheduleSave(); refresh();
+    scheduleSave();
+    return true;
   }
-
   function renameTag(set, old) {
     const name = (prompt('把「' + old + '」改名為：', old) || '').trim();
     if (!name || name === old) return;
@@ -835,23 +1033,102 @@
     for (const k of Object.keys(state.data.files)) {
       if ((catOf(k) || 'bgm') === set) state.data.files[k] = state.data.files[k].map(t => t === old ? name : t);
     }
-    if (state.tagFilter === old) state.tagFilter = name;
+    state.recent[set] = state.recent[set].map(t => t === old ? name : t);
+    if (state.tagFilter && state.tagFilter.set === set && state.tagFilter.name === old) state.tagFilter.name = name;
     scheduleSave(); refresh();
   }
-
   function deleteTag(set, tag) {
     const n = Object.keys(state.data.files).filter(k => (catOf(k) || 'bgm') === set && state.data.files[k].includes(tag)).length;
-    if (!confirm('刪除「' + SET_LABEL[set] + '」的標籤「' + tag + '」？' + (n ? '\n會從 ' + n + ' 首歌移除這個標籤。' : '') + '\n（可按 Ctrl＋Z 復原）')) return;
+    if (!confirm('刪除' + SET_LABEL[set] + '標籤「' + tag + '」？' + (n ? '\n會從 ' + n + ' 首歌移除這個標籤。' : '') + '\n（Ctrl＋Z 可復原）')) return;
     pushUndo();
     state.data.tagSets[set] = state.data.tagSets[set].filter(t => t !== tag);
     for (const k of Object.keys(state.data.files)) {
       if ((catOf(k) || 'bgm') === set) state.data.files[k] = state.data.files[k].filter(t => t !== tag);
     }
-    if (state.tagFilter === tag) state.tagFilter = null;
+    state.recent[set] = state.recent[set].filter(t => t !== tag);
+    if (state.tagFilter && state.tagFilter.set === set && state.tagFilter.name === tag) state.tagFilter = null;
     scheduleSave(); refresh();
   }
 
-  /* ---------- 作者／專輯（讀取音訊檔內建資訊） ---------- */
+  /* ---------- 群組 ---------- */
+  function addGroupName(name, set) {
+    name = (name || '').trim();
+    if (!name) return false;
+    if (state.data.groups[set].includes(name)) return true;
+    pushUndo();
+    state.data.groups[set].push(name);
+    scheduleSave();
+    return true;
+  }
+  function promptNewGroup(set) {
+    const name = (prompt('新增' + SET_LABEL[set] + '群組（例如：城鎮、戰場）：') || '').trim();
+    if (!name) return '';
+    addGroupName(name, set);
+    return name;
+  }
+  function renameGroup(set, old) {
+    const name = (prompt('把群組「' + old + '」改名為：', old) || '').trim();
+    if (!name || name === old) return;
+    if (state.data.groups[set].includes(name)) { alert('已經有「' + name + '」這個群組。'); return; }
+    pushUndo();
+    const arr = state.data.groups[set];
+    arr[arr.indexOf(old)] = name;
+    for (const k of Object.keys(state.data.grp)) if (catOf(k) === set && state.data.grp[k] === old) state.data.grp[k] = name;
+    if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === old) state.groupFilter.name = name;
+    scheduleSave(); refresh();
+  }
+  function deleteGroup(set, name) {
+    const n = Object.keys(state.data.grp).filter(k => catOf(k) === set && state.data.grp[k] === name).length;
+    if (!confirm('刪除群組「' + name + '」？' + (n ? '\n裡面的 ' + n + ' 首歌會變成未分群組，歌曲和標籤都會保留。' : '') + '\n（Ctrl＋Z 可復原）')) return;
+    pushUndo();
+    state.data.groups[set] = state.data.groups[set].filter(g => g !== name);
+    for (const k of Object.keys(state.data.grp)) if (catOf(k) === set && state.data.grp[k] === name) delete state.data.grp[k];
+    if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === name) state.groupFilter = null;
+    scheduleSave(); refresh();
+  }
+  function assignGroup(set, name) {     // name 為空字串＝移出群組
+    const t = targetFiles();
+    if (!t.length) return;
+    const eligible = t.filter(f => { const c = catOf(f.path); return !c || c === set; });
+    if (!eligible.length) { toast('選取的歌曲類別與這個群組不同，已略過'); return; }
+    pushUndo();
+    for (const f of eligible) {
+      if (!catOf(f.path)) state.data.cats[f.path] = set;
+      if (name) state.data.grp[f.path] = name; else delete state.data.grp[f.path];
+    }
+    state.lastSet = set;
+    scheduleSave();
+    toast(name ? '已把 ' + eligible.length + ' 首加入「' + name + '」' : '已把 ' + eligible.length + ' 首移出群組');
+    afterChange(false);
+  }
+
+  /* ---------- 編輯歌曲資訊 ---------- */
+  const META_FIELDS = ['title', 'artist', 'album'];
+  const META_LABEL = { title: '標題', artist: '作者', album: '專輯' };
+  function commitMeta(k, v, mixed) {
+    v = v.trim();
+    const t = targetFiles();
+    if (!t.length || (mixed && !v)) return;
+    const changed = t.filter(f => (effMeta(f)[k] || '') !== v);
+    if (!changed.length) return;
+    pushUndo();
+    for (const f of changed) {
+      const base = (state.meta.get(f.path) || {})[k] || '';
+      const o = Object.assign({}, state.data.meta[f.path]);
+      if (v === base) delete o[k]; else o[k] = v;
+      if (Object.keys(o).length) state.data.meta[f.path] = o; else delete state.data.meta[f.path];
+    }
+    scheduleSave(); refresh(true);
+  }
+  function revertMeta() {
+    const t = targetFiles().filter(f => state.data.meta[f.path]);
+    if (!t.length) return;
+    pushUndo();
+    for (const f of t) delete state.data.meta[f.path];
+    scheduleSave(); refresh(true);
+    toast('已還原 ' + t.length + ' 首為檔案內建的資訊');
+  }
+
   async function readRange(file, start, len) {
     return new Uint8Array(await file.slice(start, start + len).arrayBuffer());
   }
@@ -1026,6 +1303,7 @@
     return r;
   }
 
+
   async function startMetaScan() {
     const token = ++state.scanToken;
     const todo = state.files.filter(f => !state.meta.has(f.path));
@@ -1042,48 +1320,61 @@
           state.meta.set(f.path, m);
         } catch (e) { state.meta.set(f.path, {}); }
         updateRowMeta(f.path);
-        if (state.facet === 'artist' || state.facet === 'album') scheduleNavRefresh();
+        if (state.facet === 'artist' || state.facet === 'album') scheduleRegroup();
         if (++done % 40 === 0) persistMetaCache();
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (token === state.scanToken) { persistMetaCache(); if (state.facet === 'artist' || state.facet === 'album' || Object.keys(state.data.meta).length) refresh(); }
+    if (token === state.scanToken) {
+      persistMetaCache();
+      if (todo.length) { const top = rowsEl.scrollTop; refresh(); rowsEl.scrollTop = top; }
+    }
+  }
+  let regroupTimer = 0;
+  function scheduleRegroup() {
+    if (regroupTimer) return;
+    regroupTimer = setTimeout(() => {
+      regroupTimer = 0;
+      if (drag) { scheduleRegroup(); return; }
+      const top = rowsEl.scrollTop; refresh(); rowsEl.scrollTop = top;
+    }, 900);
   }
 
   function subLine(f) {
     const m = effMeta(f);
     const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
     const info = [m.artist, m.album].filter(Boolean).map(esc).join(' — ');
-    const ed = state.data.meta[f.path] ? '<i class="ed" title="標題／作者／專輯已在工具內修改">✎</i> ' : '';
-    return ed + (info ? '<i>' + info + '</i>　·　' : '') + esc(dir);
+    const ed = state.data.meta[f.path] ? '<i class="ed" title="資訊已在工具內修改">已修改</i>　' : '';
+    return ed + (info ? '<i>' + info + '</i>' + (state.facet === 'folder' ? '' : '　·　') : '') + (state.facet === 'folder' ? '' : esc(dir));
   }
   function updateRowMeta(path) {
     const i = state.indexMap.get(path);
     if (i === undefined) return;
     const el = inner.querySelector('.row[data-i="' + i + '"]');
-    if (el) {
-      const sp = el.querySelector('.title span');
-      if (sp) sp.innerHTML = subLine(state.list[i]);
-    }
+    if (!el) return;
+    const sp = el.querySelector('.title > span');
+    if (sp) sp.innerHTML = subLine(state.list[i]);
+    const b = el.querySelector('.title b');
+    const m = effMeta(state.list[i]);
+    if (b && m.title) b.lastChild.textContent = m.title;
   }
 
-  /* ---------- 清單與篩選 ---------- */
+  /* ---------- 清單計算（含資料夾樹狀結構） ---------- */
   function computeList() {
     const q = state.query.trim().toLowerCase();
-    const cf = state.catFilter, tf = state.tagFilter;
-    state.list = state.files.filter(f => {
+    const cf = state.catFilter, tf = state.tagFilter, gf = state.groupFilter;
+    const filtered = state.files.filter(f => {
       if (q) {
         const m = effMeta(f);
-        const hay = (f.path + ' ' + (m.artist || '') + ' ' + (m.album || '') + ' ' + (m.title || '')).toLowerCase();
+        const hay = (f.path + ' ' + (m.artist || '') + ' ' + (m.album || '') + ' ' + (m.title || '') + ' ' + tagsOf(f.path).join(' ')).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       const c = catOf(f.path);
       if (cf === 'bgm' || cf === 'sfx') { if (c !== cf) return false; }
       else if (cf === 'unset') { if (c) return false; }
       const t = tagsOf(f.path);
-      if (tf === '__untagged') { if (t.length) return false; }
-      else if (tf) { if (!t.includes(tf)) return false; }
-      const gf = state.groupFilter;
+      if (state.untaggedOnly && t.length) return false;
+      if (tf && ((c || 'bgm') !== tf.set || !t.includes(tf.name))) return false;
       if (gf) {
         if (c !== gf.set) return false;
         const g = groupOf(f.path);
@@ -1091,192 +1382,330 @@
       }
       return true;
     });
-    state.matchCount = state.list.length;
-    state.display = [];
-    state.groupsView = [];
-    if (state.facet !== 'none') {
-      const map = new Map();
-      for (const f of state.list) { const k = facetValue(f); if (!map.has(k)) map.set(k, []); map.get(k).push(f); }
-      const keys = Array.from(map.keys()).sort((a, b) => {
-        const ua = a.startsWith('（'), ub = b.startsWith('（');
-        return ua !== ub ? (ua ? 1 : -1) : a.localeCompare(b, 'zh-Hant', { numeric: true });
-      });
-      const openAll = !!state.query.trim();          // 搜尋時自動全部展開
-      const list = [];
-      for (const k of keys) {
-        const songs = map.get(k);
-        const open = openAll || state.expanded.has(k);
-        state.groupsView.push({ key: k, songs, open });
-        state.display.push({ h: true, key: k, n: songs.length, open, songs });
-        if (open) for (const f of songs) { state.display.push({ h: false, li: list.length }); list.push(f); }
+    state.matchCount = filtered.length;
+    const display = [], list = [], heads = [];
+    const openAll = !!q;
+    const pushSong = (f, depth) => { display.push({ h: false, li: list.length, depth }); list.push(f); };
+    const cmp = (a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true });
+
+    if (state.facet === 'folder') {
+      const root = { children: new Map(), songs: [] };
+      for (const f of filtered) {
+        const parts = f.path.split('/');
+        let node = root, key = '';
+        for (const d of parts.slice(0, -1)) {
+          key = key ? key + '/' + d : d;
+          if (!node.children.has(d)) node.children.set(d, { key, name: d, children: new Map(), songs: [], all: [] });
+          node = node.children.get(d);
+          node.all.push(f);
+        }
+        node.songs.push(f);
       }
-      state.list = list;
+      const walk = (node, depth, visible) => {
+        for (const c of Array.from(node.children.values()).sort((a, b) => cmp(a.name, b.name))) {
+          heads.push(c.key);
+          const open = openAll || state.expanded.has(c.key);
+          if (visible) display.push({ h: true, key: c.key, name: c.name, depth, open, songs: c.all, icon: IC.folder, sub: c.children.size ? c.children.size + ' 個子資料夾，' : '' });
+          walk(c, depth + 1, visible && open);
+          if (visible && open) for (const f of c.songs) pushSong(f, depth + 1);
+        }
+      };
+      walk(root, 0, true);
+      for (const f of root.songs) pushSong(f, 0);
+    } else if (state.facet === 'artist' || state.facet === 'album') {
+      const map = new Map();
+      for (const f of filtered) { const k = facetValue(f); if (!map.has(k)) map.set(k, []); map.get(k).push(f); }
+      const keys = Array.from(map.keys()).sort((a, b) => {
+        const ua = a === '（未知）', ub = b === '（未知）';
+        return ua !== ub ? (ua ? 1 : -1) : cmp(a, b);
+      });
+      for (const k of keys) {
+        heads.push(k);
+        const open = openAll || state.expanded.has(k);
+        display.push({ h: true, key: k, name: k, depth: 0, open, songs: map.get(k), icon: state.facet === 'artist' ? IC.person : IC.disc, sub: '' });
+        if (open) for (const f of map.get(k)) pushSong(f, 1);
+      }
     } else {
-      state.display = state.list.map((f, i) => ({ h: false, li: i }));
+      for (const f of filtered) pushSong(f, 0);
     }
+    state.display = display;
+    state.list = list;
+    state.allHeadKeys = heads;
+    state.indexMap = new Map(list.map((f, i) => [f.path, i]));
     state.dispPos = new Map();
-    state.display.forEach((d, di) => { if (!d.h) state.dispPos.set(d.li, di); });
-    state.indexMap = new Map(state.list.map((f, i) => [f.path, i]));
+    display.forEach((d, di) => { if (!d.h) state.dispPos.set(d.li, di); });
     for (const p of Array.from(state.sel)) if (!state.indexMap.has(p)) state.sel.delete(p);
-    if (state.focus >= state.list.length) state.focus = state.list.length - 1;
-    if (state.anchor >= state.list.length) state.anchor = -1;
+    if (state.focus >= list.length) state.focus = list.length - 1;
+    if (state.anchor >= list.length) state.anchor = -1;
   }
 
-  function refresh() {
+  function refresh(forceInsp) {
     computeList();
-    renderNav(); renderList(); renderTagbar(); renderMissingBtn();
+    renderSide(); renderList(); renderInspector(forceInsp); renderChips(); renderMissingBtn();
     saveUi();
   }
 
-  function navCat(key, label, count) {
-    const drop = key === 'all' ? '' : ' data-dropcat="' + key + '"';
-    return '<div class="navitem' + (state.catFilter === key ? ' active' : '') + '" data-cf="' + key + '"' + drop + '>' +
-      '<span class="name">' + label + '</span><span class="cnt">' + count + '</span></div>';
-  }
-
-  function renderNav() {
-    $('navSources').innerHTML = state.sources.map(s => {
-      const tag = s.kind === 'files' ? '單首' : (s.handle && s.writable ? '' : (s.handle ? '唯讀' : '相容'));
-      return '<div class="srcitem"><span class="name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>' +
-        (tag ? '<span class="tag">' + tag + '</span>' : '') + '<span>' + s.files.length + '</span>' +
-        '<button class="small" data-act="rmsrc" data-id="' + s.id + '" title="從清單移除（不會刪除檔案）">✕</button></div>';
-    }).join('') || '<div class="hint">還沒有來源</div>';
-
+  /* ---------- 左欄 ---------- */
+  function renderSide() {
     const cnt = { all: state.files.length, bgm: 0, sfx: 0, unset: 0 };
-    const tagCnt = { bgm: {}, sfx: {} };
+    const gCnt = { bgm: {}, sfx: {} }, gNone = { bgm: 0, sfx: 0 };
     let untagged = 0;
-    const cf = state.catFilter;
     for (const f of state.files) {
       const c = catOf(f.path);
       cnt[c || 'unset']++;
-      const inCat = cf === 'all' || (cf === 'unset' ? !c : c === cf);
-      if (!inCat) continue;
-      const t = tagsOf(f.path);
-      if (!t.length) untagged++;
-      const s = c || 'bgm';
-      for (const x of t) tagCnt[s][x] = (tagCnt[s][x] || 0) + 1;
-    }
-    $('navCats').innerHTML = navCat('all', '全部', cnt.all) + navCat('bgm', 'BGM', cnt.bgm) + navCat('sfx', '音效', cnt.sfx) + navCat('unset', '未指定類別', cnt.unset);
-
-    const gCnt = { bgm: {}, sfx: {} }, gNone = { bgm: 0, sfx: 0 };
-    for (const f of state.files) {
-      const c = catOf(f.path);
+      if (!tagsOf(f.path).length) untagged++;
       if (!c) continue;
       const g = groupOf(f.path);
       if (g) gCnt[c][g] = (gCnt[c][g] || 0) + 1; else gNone[c]++;
     }
-    const gshown = (cf === 'bgm' || cf === 'sfx') ? [cf] : SETS;
-    const gf = state.groupFilter;
-    let gh = '';
-    for (const s of gshown) {
-      gh += '<div class="sub-h">' + SET_LABEL[s] + '</div>';
-      gh += '<div class="navitem' + (gf && gf.set === s && gf.name === '__none' ? ' active' : '') + '" data-gf="__none" data-set="' + s + '"><span class="name">未分群組</span><span class="cnt">' + gNone[s] + '</span></div>';
-      gh += state.data.groups[s].map(g => {
-        const ops = '<span class="ops"><button class="small" data-act="grename" data-set="' + s + '" data-group="' + esc(g) + '">改名</button><button class="small" data-act="gdel" data-set="' + s + '" data-group="' + esc(g) + '">刪</button></span>';
-        return '<div class="navitem' + (gf && gf.set === s && gf.name === g ? ' active' : '') + '" data-gf="' + esc(g) + '" data-set="' + s + '" data-dropgroup="' + esc(g) + '"><span class="name">▸ ' + esc(g) + '</span>' + ops + '<span class="cnt">' + (gCnt[s][g] || 0) + '</span></div>';
-      }).join('');
+    const cf = state.catFilter, gf = state.groupFilter;
+    const item = (attrs, cls, inner2) => '<div class="nav ' + cls + '" ' + attrs + '>' + inner2 + '</div>';
+    let h = item('data-cf="all"', (cf === 'all' && !gf && !state.untaggedOnly) ? 'active' : '', '<span class="name">全部歌曲</span><span class="cnt">' + cnt.all + '</span>');
+    h += item('data-untagged="1"', state.untaggedOnly ? 'active' : '', '<span class="name">未貼標籤</span><span class="cnt">' + untagged + '</span>');
+    for (const s of SETS) {
+      const act = cf === s && !gf;
+      h += item('data-cf="' + s + '" data-dropcat="' + s + '"', act ? 'active' : '',
+        '<span class="dot ' + s + '"></span><span class="name">' + SET_LABEL[s] + '</span>' +
+        '<span class="ops always"><button class="mini-btn ghost" data-act="gadd" data-set="' + s + '" title="新增' + SET_LABEL[s] + '群組">' + IC.plus + '</button></span>' +
+        '<span class="cnt">' + cnt[s] + '</span>');
+      for (const g of state.data.groups[s]) {
+        const on = gf && gf.set === s && gf.name === g;
+        h += item('data-gf="' + esc(g) + '" data-set="' + s + '" data-dropgroup="' + esc(g) + '"', 'lvl1' + (on ? ' active' : ''),
+          '<span class="name">' + esc(g) + '</span>' +
+          '<span class="ops"><button class="mini-btn" data-act="grename" data-set="' + s + '" data-group="' + esc(g) + '" title="改名">' + IC.edit + '</button><button class="mini-btn" data-act="gdel" data-set="' + s + '" data-group="' + esc(g) + '" title="刪除群組">' + IC.x + '</button></span>' +
+          '<span class="cnt">' + (gCnt[s][g] || 0) + '</span>');
+      }
+      if (state.data.groups[s].length) {
+        const on = gf && gf.set === s && gf.name === '__none';
+        h += item('data-gf="__none" data-set="' + s + '" data-dropgroup=""', 'lvl1' + (on ? ' active' : ''), '<span class="name" style="color:var(--sub)">未分群組</span><span class="cnt">' + gNone[s] + '</span>');
+      }
     }
-    $('navGroups').innerHTML = gh;
+    h += item('data-cf="unset" data-dropcat="unset"', cf === 'unset' && !gf ? 'active' : '', '<span class="dot unset"></span><span class="name">未指定類別</span><span class="cnt">' + cnt.unset + '</span>');
+    $('navLib').innerHTML = h;
 
-    const shown = (cf === 'bgm' || cf === 'sfx') ? [cf] : SETS;
-    const act = activeSet();
-    let html = '<div class="navitem' + (state.tagFilter === '__untagged' ? ' active' : '') + '" data-tf="__untagged"><span class="name">未貼標籤</span><span class="cnt">' + untagged + '</span></div>';
-    for (const s of shown) {
-      if (shown.length > 1) html += '<div class="hint" style="margin:8px 0 2px">' + SET_LABEL[s] + '</div>';
-      html += state.data.tagSets[s].map((t, i) => {
-        const key = (s === act && i < 9) ? '<span class="key">' + (i + 1) + '</span>' : '';
-        const ops = '<span class="ops"><button class="small" data-act="rename" data-set="' + s + '" data-tag="' + esc(t) + '">改名</button><button class="small" data-act="del" data-set="' + s + '" data-tag="' + esc(t) + '">刪</button></span>';
-        return '<div class="navitem' + (state.tagFilter === t ? ' active' : '') + '" data-tf="' + esc(t) + '" data-set="' + s + '" data-droptag="' + esc(t) + '">' +
-          key + '<span class="name">' + esc(t) + '</span>' + ops + '<span class="cnt">' + (tagCnt[s][t] || 0) + '</span></div>';
-      }).join('');
-    }
-    $('navTags').innerHTML = html;
-    if (cf === 'bgm' || cf === 'sfx') $('newTagSet').value = cf;
+    $('navSources').innerHTML = state.sources.map(s => {
+      const badge = s.kind === 'files' ? '瀏覽器' : (s.handle && s.writable ? '' : (s.handle ? '唯讀' : '相容'));
+      return '<div class="src" title="' + esc(s.name) + '"><span class="name">' + esc(s.name) + '</span>' +
+        (badge ? '<span class="badge">' + badge + '</span>' : '') + '<span>' + s.files.length + '</span>' +
+        '<button class="mini-btn ghost" data-act="rmsrc" data-id="' + s.id + '" title="從清單移除（不會刪除檔案）">' + IC.x + '</button></div>';
+    }).join('') || '<div class="side-note">按左上角「加入」或把資料夾拖進來</div>';
   }
 
-  function rowHtml(f, i) {
-    const c = catOf(f.path);
-    const chips = tagsOf(f.path).map(t => '<span class="chip' + (c === 'sfx' ? ' sfx' : '') + '">' + esc(t) + '</span>').join('') || '<span class="none">未貼標籤</span>';
-    return '<div class="row' + (state.facet !== 'none' ? ' ingroup' : '') + '" data-i="' + i + '">' +
-      '<div class="idx">' + (i + 1) + '</div>' +
-      '<div class="title"><b>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</b><span>' + subLine(f) + '</span></div>' +
-      '<span class="catb ' + (c || 'unset') + '">' + (c ? SET_LABEL[c] + (groupOf(f.path) ? ' › ' + esc(groupOf(f.path)) : '') : '未指定') + '</span>' +
-      '<div class="chips">' + chips + '</div></div>';
+  function renderChips() {
+    const c = [];
+    if (state.tagFilter) c.push(['tag', '標籤：' + state.tagFilter.name]);
+    if (state.groupFilter) c.push(['group', '群組：' + (state.groupFilter.name === '__none' ? '未分群組' : state.groupFilter.name)]);
+    $('chips').innerHTML = c.map(([k, l]) => '<span class="fchip">' + esc(l) + '<button data-unchip="' + k + '" title="取消篩選">' + IC.x + '</button></span>').join('');
+    for (const b of $('facetSeg').children) b.classList.toggle('on', b.dataset.facet === state.facet);
+    $('foldSeg').style.display = state.facet !== 'none' && ready() ? '' : 'none';
   }
 
+  /* ---------- 中間清單 ---------- */
+  const indentOf = depth => 12 + depth * 20;
   function headHtml(d) {
-    const label = { artist: '作者', album: '專輯', folder: '資料夾' }[state.facet];
     const tagCnt = {};
     for (const f of d.songs) for (const t of tagsOf(f.path)) tagCnt[t] = (tagCnt[t] || 0) + 1;
-    const top = Object.entries(tagCnt).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    const top = Object.entries(tagCnt).sort((a, b) => b[1] - a[1]).slice(0, 3)
       .map(([t, n]) => '<span class="chip">' + esc(t) + ' ' + n + '</span>').join('');
     const untagged = d.songs.filter(f => !tagsOf(f.path).length).length;
-    return '<div class="ghead" data-g="' + esc(d.key) + '">' +
-      '<span class="arr">' + (d.open ? '▾' : '▸') + '</span>' +
-      '<span class="gname">' + (state.facet === 'folder' ? '📁 ' : '') + esc(d.key) + '<small>' + label + '・' + d.n + ' 首' + (untagged ? '，' + untagged + ' 首未貼標籤' : '') + '</small></span>' +
+    return '<div class="ghead' + (d.open ? ' open' : '') + '" data-g="' + esc(d.key) + '" style="padding-left:' + indentOf(d.depth) + 'px">' +
+      IC.chev + d.icon +
+      '<span class="gname">' + esc(d.name) + '<small>' + d.sub + d.songs.length + ' 首' + (untagged ? '・' + untagged + ' 首未貼標籤' : '') + '</small></span>' +
       '<span class="gtags">' + top + '</span>' +
-      '<button data-gsel="' + esc(d.key) + '" title="展開並選取這一組的全部歌曲">選取整組</button></div>';
+      '<button data-gsel="' + esc(d.key) + '" title="展開並選取這裡的全部歌曲">選取</button></div>';
+  }
+  function rowHtml(f, i, depth) {
+    const c = catOf(f.path);
+    const tags = tagsOf(f.path);
+    const chips = tags.map(t => '<span class="chip' + (c === 'sfx' ? ' sfx' : '') + '">' + esc(t) + '</span>').join('') || '<span class="none">未貼標籤</span>';
+    const g = groupOf(f.path);
+    const m = effMeta(f);
+    return '<div class="row" data-i="' + i + '" style="padding-left:' + (indentOf(depth) + (state.facet === 'none' ? 0 : 22)) + 'px">' +
+      '<div class="title"><b>' + (f.path === state.curPath ? IC.note : '') + '<span>' + esc(m.title || baseName(f.name)) + '</span></b><span>' + subLine(f) + '</span></div>' +
+      '<span class="catb ' + (c || 'unset') + '">' + (c ? SET_LABEL[c] + (g ? ' › ' + esc(g) : '') : '未指定') + '</span>' +
+      '<div class="chips" title="' + esc(tags.join('、')) + '">' + chips + '</div></div>';
   }
 
   function renderList() {
-    if (!ready()) return;
-    if (!state.matchCount) {
+    if (!ready()) { $('listInfo').textContent = ''; return; }
+    if (!state.display.length) {
       inner.style.height = '';
-      inner.innerHTML = '<div class="empty"><p>' + (state.files.length ? '沒有符合條件的歌曲。' : '') + '</p></div>';
-    } else if (!state.display.length) {
-      inner.style.height = '';
-      inner.innerHTML = '<div class="empty"><p>沒有符合條件的歌曲。</p></div>';
+      inner.innerHTML = '<div class="empty"><p style="color:var(--sub)">' + (state.files.length ? '沒有符合條件的歌曲。' : '') + '</p></div>';
     } else {
       inner.style.height = state.display.length * ROW_H + 'px';
-      inner.innerHTML = state.display.map(d => d.h ? headHtml(d) : rowHtml(state.list[d.li], d.li)).join('');
+      inner.innerHTML = state.display.map(d => d.h ? headHtml(d) : rowHtml(state.list[d.li], d.li, d.depth)).join('');
     }
-    const grouped = state.facet !== 'none';
-    $('btnExpandAll').style.display = grouped ? '' : 'none';
-    $('btnCollapseAll').style.display = grouped ? '' : 'none';
     paintSel();
   }
 
   function paintSel() {
-    if (state.list.length) {
-      const rows = inner.children;
-      for (let k = 0; k < rows.length; k++) {
-        const el = rows[k];
-        const f = state.list[+el.dataset.i];
-        if (!f) continue;
-        const s = state.sel.has(f.path);
-        el.classList.toggle('sel', s);
-        el.classList.toggle('cur', f.path === state.curPath);
-        el.draggable = s;
-      }
+    for (const el of inner.querySelectorAll('.row')) {
+      const f = state.list[+el.dataset.i];
+      if (!f) continue;
+      const s = state.sel.has(f.path);
+      el.classList.toggle('sel', s);
+      el.classList.toggle('cur', f.path === state.curPath);
+      el.draggable = s;
     }
-    $('listInfo').textContent = (state.facet !== 'none' ? state.groupsView.length + ' 組，' : '') + '符合 ' + state.matchCount + ' / ' + state.files.length + ' 首' + (state.sel.size > 1 ? '　已選 ' + state.sel.size + ' 首' : '');
+    const info = (state.facet !== 'none' ? state.allHeadKeys.length + ' 組・' : '') + state.matchCount + ' / ' + state.files.length + ' 首' + (state.sel.size ? '・已選 ' + state.sel.size : '');
+    $('listInfo').textContent = ready() ? info : '';
     placeMini();
   }
 
-  function renderTagbar() {
-    const bar = $('tagbar');
+  /* ---------- 右欄：選取的歌曲 ---------- */
+  let lastInspSig = null;
+  function renderInspector(force) {
     const t = targetFiles();
-    if (!t.length) { bar.innerHTML = '<span class="lbl">請先選一首歌（或框選多首）</span>'; return; }
-    const cats = new Set(t.map(f => catOf(f.path)));
-    const same = cats.size === 1 ? [...cats][0] : null;
-    const set = activeSet();
-    let h = '<span class="lbl">' + (t.length > 1 ? '已選 ' + t.length + ' 首' : '這一首') + '　類別：</span>';
-    h += [['bgm', 'BGM（B）'], ['sfx', '音效（E）'], ['', '未指定（U）']].map(([k, l]) =>
-      '<button class="catbtn' + (same !== null && same === k ? ' on' : '') + '" data-setcat="' + k + '">' + l + '</button>').join('');
-    h += '<span class="sep"></span><span class="lbl">' + SET_LABEL[set] + ' 標籤：</span>';
-    h += state.data.tagSets[set].map((tag, i) => {
-      const have = t.filter(f => tagsOf(f.path).includes(tag)).length;
-      const cls = have === t.length ? ' on' : have > 0 ? ' part' : '';
-      return '<button class="tagbtn' + cls + '" data-tag="' + esc(tag) + '" data-set="' + set + '">' + (i < 9 ? '<span class="k">' + (i + 1) + '</span>' : '') + esc(tag) + '</button>';
-    }).join('') || '<span class="hint">這個類別還沒有標籤，請從左側新增</span>';
-    h += '<span class="sep"></span><span class="lbl">群組：</span><select data-groupsel="1"><option value="">加入群組…</option>' +
-      state.data.groups[set].map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('') +
-      '<option value="__none">（移出群組）</option></select>';
-    h += '<button data-editmeta="1" title="F2">編輯資訊</button><button data-clear="1" title="Delete 鍵">清除標籤</button>';
-    bar.innerHTML = h;
+    const sig = t.map(f => f.path).join('\n');
+    const ae = document.activeElement;
+    const typing = ae && $('inspTop').contains(ae) && ae.matches('input[data-meta]');
+    if (!(typing && !force && sig === lastInspSig)) {
+      lastInspSig = sig;
+      $('inspTop').innerHTML = inspTopHtml(t);
+    }
+    renderTagPane();
   }
 
-  /* ---------- 播放與選取移動 ---------- */
+  function inspTopHtml(t) {
+    if (!t.length) {
+      return '<div class="insp-title">尚未選取歌曲</div>' +
+        '<div class="insp-hint" style="margin-top:6px">點一首歌開始，或在清單上拖曳框選多首。<br>選取後可以在這裡設定類別、群組、資訊與標籤。<br>現在點下方的標籤會篩選清單。</div>';
+    }
+    let h = '';
+    if (t.length === 1) {
+      const f = t[0], m = effMeta(f);
+      h += '<div class="insp-title" title="' + esc(m.title || f.name) + '">' + esc(m.title || baseName(f.name)) + '</div>';
+      h += '<div class="insp-sub" title="' + esc(f.path) + '">' + esc(f.path) + '</div>';
+    } else {
+      h += '<div class="insp-title">已選取 ' + t.length + ' 首</div><div class="insp-sub">下面的設定會一次套用到全部</div>';
+    }
+    const cats = new Set(t.map(f => catOf(f.path)));
+    const same = cats.size === 1 ? [...cats][0] : null;
+    h += '<div class="field"><label>類別</label><div class="seg">' +
+      [['bgm', 'BGM'], ['sfx', '音效'], ['', '未指定']].map(([k, l]) => '<button data-setcat="' + k + '" class="' + (same === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+    const set = activeSet();
+    const grps = new Set(t.map(f => groupOf(f.path)));
+    const gsame = grps.size === 1 ? [...grps][0] : null;
+    h += '<div class="field"><label>群組</label><select data-groupsel="1">' +
+      (gsame === null ? '<option value="__keep" selected>（多個不同群組）</option>' : '') +
+      '<option value=""' + (gsame === '' ? ' selected' : '') + '>（無群組）</option>' +
+      state.data.groups[set].map(g => '<option value="' + esc(g) + '"' + (gsame === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') +
+      '<option value="__new">＋ 新增' + SET_LABEL[set] + '群組…</option></select></div>';
+    for (const k of META_FIELDS) {
+      const vals = new Set(t.map(f => effMeta(f)[k] || ''));
+      const mixed = vals.size > 1;
+      const edited = t.some(f => state.data.meta[f.path] && k in state.data.meta[f.path]);
+      const ph = mixed ? '（多個不同值）' : (k === 'title' && t.length === 1 ? baseName(t[0].name) : '（無）');
+      h += '<div class="field"><label>' + META_LABEL[k] + '</label><input type="text" data-meta="' + k + '" data-mixed="' + (mixed ? 1 : 0) + '" class="' + (edited ? 'edited' : '') + '" value="' + (mixed ? '' : esc([...vals][0])) + '" placeholder="' + esc(ph) + '"></div>';
+    }
+    if (t.some(f => state.data.meta[f.path])) h += '<button class="revert" data-metarevert="1">還原為檔案內建的資訊</button>';
+    return h;
+  }
+
+  function renderTagPane() {
+    const t = targetFiles();
+    const lock = lockedSet();
+    const set = activeSet();
+    for (const b of $('tagTabs').children) {
+      b.classList.toggle('on', b.dataset.tab === set);
+      b.disabled = !!lock && b.dataset.tab !== lock;
+      b.title = lock && b.dataset.tab !== lock ? (t.length ? '選取的歌曲屬於 ' + SET_LABEL[lock] : '左欄目前只看 ' + SET_LABEL[lock]) : '';
+    }
+    $('tagHead').textContent = t.length ? '標籤（點一下套用／移除）' : '標籤（點一下篩選清單）';
+    const q = $('tagSearch').value.trim();
+    const ql = q.toLowerCase();
+    const tags = state.data.tagSets[set];
+    const total = {};
+    for (const f of state.files) if ((catOf(f.path) || 'bgm') === set) for (const x of tagsOf(f.path)) total[x] = (total[x] || 0) + 1;
+    const eligible = t.filter(f => { const c = catOf(f.path); return !c || c === set; });
+    const have = {};
+    for (const f of eligible) for (const x of tagsOf(f.path)) have[x] = (have[x] || 0) + 1;
+    const match = x => !ql || x.toLowerCase().includes(ql);
+
+    let sections = [];
+    if (t.length) {
+      const applied = tags.filter(x => have[x]).sort((a, b) => have[b] - have[a]);
+      const appliedSet = new Set(applied);
+      // 常一起使用：與已套用標籤同時出現在其他歌上的次數
+      const co = {};
+      if (applied.length) for (const f of state.files) {
+        if ((catOf(f.path) || 'bgm') !== set) continue;
+        const ts = tagsOf(f.path);
+        if (!ts.some(x => appliedSet.has(x))) continue;
+        for (const x of ts) if (!appliedSet.has(x)) co[x] = (co[x] || 0) + 1;
+      }
+      const related = Object.keys(co).filter(x => tags.includes(x)).sort((a, b) => co[b] - co[a]).slice(0, 6);
+      const used = new Set([...applied, ...related]);
+      const recent = state.recent[set].filter(x => tags.includes(x) && !used.has(x)).slice(0, 6);
+      recent.forEach(x => used.add(x));
+      const rest = tags.filter(x => !used.has(x));
+      sections = [['已套用', applied, ''], ['常一起使用', related, 'rel'], ['最近使用', recent, ''], [applied.length || related.length || recent.length ? '其他' : '', rest, '']];
+    } else {
+      sections = [['', tags, '']];
+    }
+    let h = '';
+    if (q && !tags.some(x => x === q)) {
+      h += '<div class="trow new" data-newtag="1"><span class="cb">' + IC.plus + '</span><span class="tname">新增' + SET_LABEL[set] + '標籤「' + esc(q) + '」' + (t.length ? '並套用' : '') + '</span><span class="tkey">Enter</span></div>';
+    }
+    for (const [label, arr, cls] of sections) {
+      const shown = arr.filter(match);
+      if (!shown.length) continue;
+      if (label) h += '<div class="tgh">' + label + '</div>';
+      h += shown.map(x => {
+        const idx = tags.indexOf(x);
+        const n = have[x] || 0;
+        const st = !t.length ? '' : (eligible.length && n === eligible.length ? 'on' : n ? 'part' : '');
+        const filt = state.tagFilter && state.tagFilter.set === set && state.tagFilter.name === x;
+        return '<div class="trow ' + st + ' ' + cls + (filt ? ' filt' : '') + '" data-tag="' + esc(x) + '" data-set="' + set + '" data-droptag="' + esc(x) + '">' +
+          (t.length ? '<span class="cb">' + (st === 'on' ? IC.check : st === 'part' ? IC.dash : '') + '</span>' : '') +
+          (idx < 9 ? '<span class="tkey" title="快捷鍵 ' + (idx + 1) + '">' + (idx + 1) + '</span>' : '<span class="tkey" style="visibility:hidden"></span>') +
+          '<span class="tname">' + esc(x) + '</span>' +
+          '<span class="tops">' +
+          (t.length ? '<button class="mini-btn" data-tact="view" title="只看有這個標籤的歌">' + IC.eye + '</button>' : '') +
+          '<button class="mini-btn" data-tact="rename" title="改名">' + IC.edit + '</button><button class="mini-btn" data-tact="del" title="刪除標籤">' + IC.x + '</button></span>' +
+          '<span class="tcnt" title="使用這個標籤的歌曲數">' + (total[x] || 0) + '</span></div>';
+      }).join('');
+    }
+    if (!h) h = '<div class="insp-hint" style="padding:8px 4px">' + (q ? '沒有符合的標籤' : '這個類別還沒有標籤，在上面輸入名稱按 Enter 新增。') + '</div>';
+    $('tagPane').innerHTML = h;
+
+    let foot = '';
+    if (t.length) {
+      foot += '<button data-clear="1" title="Del 鍵">清除全部標籤</button>';
+      if (t.some(f => f.src.kind === 'files')) foot += '<button data-rmsongs="1" title="只移除單首歌曲來源中的歌，不會刪除檔案">從清單移除</button>';
+    }
+    $('tagFoot').innerHTML = foot;
+    $('tagFoot').style.display = foot ? '' : 'none';
+  }
+
+  function tagRowClick(tag, set) {
+    if (targetFiles().length) {
+      if (applyTag(tag, set, 'toggle')) afterChange(false);
+    } else {
+      const same = state.tagFilter && state.tagFilter.set === set && state.tagFilter.name === tag;
+      state.tagFilter = same ? null : { set, name: tag };
+      refresh();
+    }
+  }
+  function tagSearchEnter() {
+    const inp = $('tagSearch');
+    const q = inp.value.trim();
+    if (!q) return;
+    const set = activeSet();
+    if (!state.data.tagSets[set].includes(q)) {
+      addTagName(q, set);
+      toast('已新增' + SET_LABEL[set] + '標籤「' + q + '」');
+      if (targetFiles().length) applyTag(q, set, 'add');
+    } else if (targetFiles().length) {
+      applyTag(q, set, 'add');
+    } else {
+      state.tagFilter = { set, name: q };
+    }
+    inp.value = '';
+    afterChange(false);
+  }
+
+  /* ---------- 播放 ---------- */
   function scrollToIndex(i) {
     const top = (state.dispPos.get(i) ?? i) * ROW_H;
     if (top < rowsEl.scrollTop) rowsEl.scrollTop = top;
@@ -1286,22 +1715,41 @@
   async function playIndex(i) {
     const f = state.list[i];
     if (!f) return;
+    const prev = state.curPath;
     state.curPath = f.path;
     state.sel = new Set([f.path]);
     state.anchor = state.focus = i;
-    paintSel(); renderTagbar(); renderNav(); scrollToIndex(i);
+    for (const p of [prev, f.path]) { if (p) updateRowIcon(p); }
+    paintSel(); renderInspector(); renderChips(); scrollToIndex(i);
     try {
       const file = f.file || await f.handle.getFile();
       if (state.curPath !== f.path) return;
       if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
       state.objectUrl = URL.createObjectURL(file);
       player.src = state.objectUrl;
-      const m = effMeta(f);
-      $('nowTitle').textContent = (m.title || f.name) + (m.artist ? '　—　' + m.artist : '') + (m.album ? '　《' + m.album + '》' : '') + '　［' + f.path + '］';
+      updateNowPlaying();
       player.play().catch(() => {});
     } catch (e) {
-      $('nowTitle').textContent = '無法讀取：' + f.path + '（' + e.message + '）';
+      $('npTitle').textContent = '無法讀取：' + f.name;
+      $('npSub').textContent = e.message;
     }
+  }
+  function updateRowIcon(path) {
+    const i = state.indexMap.get(path);
+    if (i === undefined) return;
+    const el = inner.querySelector('.row[data-i="' + i + '"]');
+    if (!el) return;
+    const b = el.querySelector('.title b');
+    const has = b.querySelector('svg');
+    if (path === state.curPath && !has) b.insertAdjacentHTML('afterbegin', IC.note);
+    if (path !== state.curPath && has) has.remove();
+  }
+  function updateNowPlaying() {
+    const f = state.fileMap.get(state.curPath);
+    if (!f) { $('npTitle').textContent = '未播放'; $('npSub').textContent = ''; return; }
+    const m = effMeta(f);
+    $('npTitle').textContent = m.title || baseName(f.name);
+    $('npSub').textContent = [m.artist, m.album].filter(Boolean).join(' — ') || f.path;
   }
 
   function step(d) {
@@ -1310,14 +1758,12 @@
     const n = base < 0 ? (d > 0 ? 0 : state.list.length - 1) : base + d;
     if (n >= 0 && n < state.list.length) playIndex(n);
   }
-
   function selectRange(a, b, keepBase) {
     const lo = Math.min(a, b), hi = Math.max(a, b);
     const s = keepBase ? new Set(state.sel) : new Set();
     for (let i = lo; i <= hi; i++) if (state.list[i]) s.add(state.list[i].path);
     state.sel = s;
   }
-
   function extend(d) {
     if (!state.list.length) return;
     const base = state.focus >= 0 ? state.focus : 0;
@@ -1325,13 +1771,70 @@
     if (state.anchor < 0) state.anchor = base;
     selectRange(state.anchor, n, false);
     state.focus = n;
-    scrollToIndex(n); paintSel(); renderTagbar();
+    scrollToIndex(n); paintSel(); renderInspector();
   }
+  function selChanged() { paintSel(); renderInspector(); }
+
+  /* 播放控制（底部列或嵌在列中） */
+  const mini = document.createElement('div');
+  mini.className = 'mini';
+  mini.innerHTML = '<button class="ghost" data-m="prev" title="上一首">' + IC.prev + '</button><button data-m="play" title="播放／暫停（空白鍵）">' + IC.play + '</button><button class="ghost" data-m="next" title="下一首">' + IC.next + '</button><input type="range" min="0" max="1000" value="0" step="1"><span class="tm">0:00 / 0:00</span>';
+  $('ctlHost').appendChild(mini);
+  const miniSeek = mini.querySelector('input'), miniTime = mini.querySelector('.tm'), miniPlay = mini.querySelector('[data-m="play"]');
+  const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  let wasPaused = null;
+  function updateMini() {
+    const d = player.duration || 0, t = player.currentTime || 0;
+    if (document.activeElement !== miniSeek) miniSeek.value = d ? Math.round(t / d * 1000) : 0;
+    miniTime.textContent = fmt(t) + ' / ' + fmt(d);
+    if (wasPaused !== player.paused) { wasPaused = player.paused; miniPlay.innerHTML = player.paused ? IC.play : IC.pause; }
+  }
+  for (const ev of ['timeupdate', 'loadedmetadata', 'play', 'pause', 'ended', 'emptied']) player.addEventListener(ev, updateMini);
+  miniSeek.addEventListener('input', () => { if (player.duration) player.currentTime = miniSeek.value / 1000 * player.duration; });
+  mini.addEventListener('mousedown', e => { e.stopPropagation(); const r = mini.closest('.row'); if (r) r.draggable = false; });
+  mini.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.m === 'play') togglePlay();
+    else step(b.dataset.m === 'next' ? 1 : -1);
+  });
+  function togglePlay() {
+    if (player.src) { player.paused ? player.play() : player.pause(); }
+    else if (state.list.length) playIndex(state.focus >= 0 ? state.focus : 0);
+  }
+  function placeMini() {
+    const idx = state.indexMap.get(state.curPath);
+    let attached = false;
+    if (state.playerMode === 'inline' && idx !== undefined) {
+      const row = inner.querySelector('.row[data-i="' + idx + '"]');
+      if (row) {
+        inner.querySelectorAll('.row.hasmini').forEach(r => { if (r !== row) r.classList.remove('hasmini'); });
+        const title = row.querySelector('.title');
+        if (mini.parentElement !== title) title.appendChild(mini);
+        row.classList.add('hasmini');
+        attached = true;
+      }
+    }
+    if (!attached) {
+      inner.querySelectorAll('.row.hasmini').forEach(r => r.classList.remove('hasmini'));
+      if (mini.parentElement !== $('ctlHost')) $('ctlHost').appendChild(mini);
+    }
+    $('playerBar').style.display = state.playerMode === 'inline' && attached ? 'none' : '';
+    updateMini();
+  }
+  player.volume = 0.8;
+  $('vol').addEventListener('input', e => { player.volume = e.target.value / 100; saveUi(); });
+
+  player.addEventListener('ended', () => {
+    if (!$('optPlayNext').checked) return;
+    const i = state.indexMap.get(state.curPath);
+    if (i !== undefined && i + 1 < state.list.length) playIndex(i + 1);
+  });
 
   /* ---------- 滑鼠：單擊、Ctrl／Shift 多選、框選、拖曳 ---------- */
   let drag = null;
   let rafId = 0;
-
   function contentY(clientY) { return clientY - rowsEl.getBoundingClientRect().top + rowsEl.scrollTop; }
 
   function updateMarquee() {
@@ -1358,7 +1861,6 @@
     if (last >= 0) { state.focus = last; if (state.anchor < 0) state.anchor = first; }
     paintSel();
   }
-
   function autoScrollLoop() {
     if (!drag || drag.mode !== 'marquee') return;
     const rect = rowsEl.getBoundingClientRect();
@@ -1378,7 +1880,7 @@
     const idx = rowEl ? +rowEl.dataset.i : -1;
     const additive = e.ctrlKey || e.metaKey || e.shiftKey;
     if (document.activeElement && /input|select|textarea/i.test(document.activeElement.tagName)) document.activeElement.blur();
-    if (rowEl && !additive && state.sel.has(state.list[idx].path)) {
+    if (rowEl && !additive && state.list[idx] && state.sel.has(state.list[idx].path)) {
       drag = { mode: 'click-selected', idx, additive: false };
       return;
     }
@@ -1389,7 +1891,6 @@
       base: additive ? new Set(state.sel) : new Set(),
     };
   });
-
   document.addEventListener('mousemove', e => {
     if (!drag || drag.mode === 'click-selected') return;
     const moved = Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy);
@@ -1402,15 +1903,16 @@
     drag.cx = e.clientX; drag.cy = e.clientY;
     updateMarquee();
   });
-
   document.addEventListener('mouseup', e => {
+    const r = mini.closest('.row');
+    if (r) { const f = state.list[+r.dataset.i]; r.draggable = !!f && state.sel.has(f.path); }
     if (!drag) return;
     const d = drag; drag = null;
     cancelAnimationFrame(rafId);
     mq.style.display = 'none';
-    if (d.mode === 'marquee') { renderTagbar(); return; }
+    if (d.mode === 'marquee') { renderInspector(); return; }
     if (d.idx < 0) {
-      if (!d.additive) { state.sel = new Set(); state.anchor = state.focus = -1; paintSel(); renderTagbar(); }
+      if (!d.additive) { state.sel = new Set(); state.anchor = state.focus = -1; selChanged(); }
       return;
     }
     const f = state.list[d.idx];
@@ -1418,10 +1920,10 @@
     if (e.shiftKey) {
       if (state.anchor < 0) state.anchor = d.idx;
       selectRange(state.anchor, d.idx, e.ctrlKey || e.metaKey);
-      state.focus = d.idx; paintSel(); renderTagbar();
+      state.focus = d.idx; selChanged();
     } else if (e.ctrlKey || e.metaKey) {
       if (state.sel.has(f.path)) state.sel.delete(f.path); else state.sel.add(f.path);
-      state.anchor = state.focus = d.idx; paintSel(); renderTagbar();
+      state.anchor = state.focus = d.idx; selChanged();
     } else {
       playIndex(d.idx);
     }
@@ -1434,42 +1936,44 @@
     e.dataTransfer.effectAllowed = 'copyMove';
     e.dataTransfer.setData('text/plain', state.sel.size + ' 首');
     const g = document.createElement('div');
-    g.textContent = '♪ ' + state.sel.size + ' 首';
+    g.textContent = state.sel.size + ' 首';
     g.style.cssText = 'position:fixed;top:-100px;left:-100px;padding:6px 12px;background:#2f6fb8;color:#fff;border-radius:6px;font:14px sans-serif';
     document.body.appendChild(g);
     e.dataTransfer.setDragImage(g, 10, 10);
     setTimeout(() => g.remove(), 0);
   });
 
-  const side = $('side');
-  const dropEl = e => e.target.closest && e.target.closest('[data-dropcat],[data-droptag],[data-dropgroup]');
-  side.addEventListener('dragover', e => {
-    if (e.dataTransfer.types.includes('Files')) return;
-    const el = dropEl(e);
-    side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping'));
-    if (el) { e.preventDefault(); el.classList.add('dropping'); }
-  });
-  side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping')); });
-  side.addEventListener('drop', e => {
-    if (e.dataTransfer.types.includes('Files')) return;
-    const el = dropEl(e);
-    side.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping'));
-    if (!el) return;
-    e.preventDefault();
-    if (!state.sel.size) return;
-    if (el.dataset.dropcat) {
-      const c = el.dataset.dropcat;
-      setCategory(c === 'unset' ? '' : c);
-      toast('已把 ' + state.sel.size + ' 首設為「' + (c === 'unset' ? '未指定類別' : SET_LABEL[c]) + '」');
-    } else if (el.dataset.dropgroup) {
-      assignGroup(el.dataset.set, el.dataset.dropgroup);
-    } else {
-      const n = applyTag(el.dataset.droptag, el.dataset.set, 'add');
-      if (n) { toast('已為 ' + n + ' 首貼上「' + el.dataset.droptag + '」'); afterChange(false); }
-    }
-  });
+  // 把選取的歌拖到左欄類別／群組或右欄標籤
+  const dropSel = '[data-dropcat],[data-droptag],[data-dropgroup]';
+  const clearDropping = () => document.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping'));
+  for (const zone of [$('side'), $('insp')]) {
+    zone.addEventListener('dragover', e => {
+      if (e.dataTransfer.types.includes('Files')) return;
+      const el = e.target.closest && e.target.closest(dropSel);
+      clearDropping();
+      if (el) { e.preventDefault(); el.classList.add('dropping'); }
+    });
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) clearDropping(); });
+    zone.addEventListener('drop', e => {
+      if (e.dataTransfer.types.includes('Files')) return;
+      const el = e.target.closest && e.target.closest(dropSel);
+      clearDropping();
+      if (!el || !state.sel.size) return;
+      e.preventDefault();
+      if (el.dataset.dropcat) {
+        const c = el.dataset.dropcat;
+        setCategory(c === 'unset' ? '' : c);
+        toast('已把 ' + state.sel.size + ' 首設為「' + (c === 'unset' ? '未指定類別' : SET_LABEL[c]) + '」');
+      } else if (el.dataset.dropgroup !== undefined) {
+        assignGroup(el.dataset.set, el.dataset.dropgroup);
+      } else {
+        const n = applyTag(el.dataset.droptag, el.dataset.set, 'add');
+        if (n) { toast('已為 ' + n + ' 首貼上「' + el.dataset.droptag + '」'); afterChange(false); }
+      }
+    });
+  }
 
-  /* ---------- 從檔案總管拖進來：可一次多個資料夾／歌曲 ---------- */
+  /* ---------- 從檔案總管拖進來 ---------- */
   const overlay = $('dropOverlay');
   let dragDepth = 0;
   window.addEventListener('dragenter', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) { dragDepth++; overlay.style.display = 'flex'; } });
@@ -1481,7 +1985,7 @@
     dragDepth = 0; overlay.style.display = 'none';
     const items = Array.from(e.dataTransfer.items).filter(i => i.kind === 'file');
     if (!items.length) return;
-    if (!items[0].getAsFileSystemHandle) { showMsg('這個瀏覽器不支援拖放加入資料夾，請改用上方的按鈕。'); return; }
+    if (!items[0].getAsFileSystemHandle) { showMsg('這個瀏覽器不支援拖放加入資料夾，請改用「加入」按鈕。'); return; }
     const hs = (await Promise.all(items.map(i => i.getAsFileSystemHandle().catch(() => null)))).filter(Boolean);
     const dirs = hs.filter(h => h.kind === 'directory');
     const songs = hs.filter(h => h.kind === 'file' && AUDIO_EXT.includes(extOf(h.name)));
@@ -1491,352 +1995,254 @@
     if (!dirs.length && !songs.length) toast('拖進來的內容裡沒有資料夾或支援的音訊檔');
   });
 
-  /* ---------- 其他事件 ---------- */
+  /* ---------- 點擊 ---------- */
+  function doAdd(kind) {
+    $('addWrap').classList.remove('open');
+    if (kind === 'dir') pickFolder();
+    else if (kind === 'songs') pickSongs();
+    else if (kind === 'compat') $('compatInput').click();
+  }
   document.addEventListener('click', e => {
+    const add = e.target.closest('[data-add]');
+    if (add) { e.preventDefault(); doAdd(add.dataset.add); return; }
+    const mw = e.target.closest('.menuwrap');
+    if (mw && e.target.closest('.menuwrap > button')) {
+      const open = !mw.classList.contains('open');
+      document.querySelectorAll('.menuwrap.open').forEach(x => x.classList.remove('open'));
+      if (open) mw.classList.add('open');
+      return;
+    }
+    if (!mw) document.querySelectorAll('.menuwrap.open').forEach(x => x.classList.remove('open'));
+    if (e.target.closest('[data-close]')) { e.target.closest('dialog').close(); return; }
+
     const opBtn = e.target.closest('button[data-act]');
     if (opBtn) {
       e.stopPropagation();
-      const a = opBtn.dataset.act;
-      if (a === 'rename') renameTag(opBtn.dataset.set, opBtn.dataset.tag);
-      else if (a === 'del') deleteTag(opBtn.dataset.set, opBtn.dataset.tag);
-      else if (a === 'rmsrc') removeSource(+opBtn.dataset.id);
-      else if (a === 'grename') renameGroup(opBtn.dataset.set, opBtn.dataset.group);
-      else if (a === 'gdel') deleteGroup(opBtn.dataset.set, opBtn.dataset.group);
+      const a = opBtn.dataset.act, set = opBtn.dataset.set;
+      if (a === 'rmsrc') removeSource(+opBtn.dataset.id);
+      else if (a === 'grename') renameGroup(set, opBtn.dataset.group);
+      else if (a === 'gdel') deleteGroup(set, opBtn.dataset.group);
+      else if (a === 'gadd') { if (promptNewGroup(set)) refresh(); }
       return;
     }
-    const nav = e.target.closest('.navitem');
-    if (nav && nav.dataset.cf) {
-      state.catFilter = nav.dataset.cf; state.tagFilter = null; state.groupFilter = null;
+    const nav = e.target.closest('.nav');
+    if (nav) {
       state.sel = new Set(); state.anchor = state.focus = -1;
-      refresh(); return;
-    }
-    if (nav && nav.dataset.tf) {
-      state.tagFilter = state.tagFilter === nav.dataset.tf ? null : nav.dataset.tf;
-      state.sel = new Set(); state.anchor = state.focus = -1;
-      refresh(); return;
-    }
-    if (nav && nav.dataset.gf !== undefined) {
-      const set = nav.dataset.set, name = nav.dataset.gf;
-      if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === name) {
-        state.groupFilter = null; state.sel = new Set(); state.anchor = state.focus = -1; refresh(); return;
+      if (nav.dataset.untagged) {
+        state.untaggedOnly = !state.untaggedOnly; state.groupFilter = null;
+      } else if (nav.dataset.cf) {
+        state.catFilter = nav.dataset.cf; state.groupFilter = null; state.untaggedOnly = false;
+        if (state.tagFilter && (nav.dataset.cf === 'bgm' || nav.dataset.cf === 'sfx') && state.tagFilter.set !== nav.dataset.cf) state.tagFilter = null;
+      } else if (nav.dataset.gf !== undefined) {
+        const set = nav.dataset.set, name = nav.dataset.gf;
+        if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === name) { state.groupFilter = null; refresh(); return; }
+        state.catFilter = set; state.groupFilter = { set, name }; state.untaggedOnly = false;
+        if (state.facet !== 'none') for (const k of state.allHeadKeys) state.expanded.add(k);
+        computeList();
+        if (state.facet !== 'none') { for (const k of state.allHeadKeys) state.expanded.add(k); computeList(); }
+        if (name !== '__none' && state.list.length) {
+          state.sel = new Set(state.list.map(f => f.path));
+          state.anchor = 0; state.focus = state.list.length - 1;
+          toast('已選取「' + name + '」的 ' + state.list.length + ' 首，右欄的設定會一次套用到整組');
+        }
       }
-      state.catFilter = set; state.groupFilter = { set, name }; state.tagFilter = null;
-      computeList();
-      if (name !== '__none') {
-        state.sel = new Set(state.list.map(f => f.path));
-        state.anchor = 0; state.focus = state.list.length - 1;
-        if (state.list.length) toast('已選取群組內 ' + state.list.length + ' 首，按標籤即可一次套用到整個群組');
-      } else { state.sel = new Set(); state.anchor = state.focus = -1; }
       refresh(); return;
     }
+    const unchip = e.target.closest('[data-unchip]');
+    if (unchip) { if (unchip.dataset.unchip === 'tag') state.tagFilter = null; else state.groupFilter = null; refresh(); return; }
+    const fb = e.target.closest('[data-facet]');
+    if (fb) { setFacet(fb.dataset.facet); return; }
+
     const gsel = e.target.closest('button[data-gsel]');
     if (gsel) {
       const k = gsel.dataset.gsel;
-      state.expanded.add(k);
+      for (const x of state.allHeadKeys) if (x === k || (state.facet === 'folder' && x.startsWith(k + '/'))) state.expanded.add(x);
       computeList();
-      const g = state.groupsView.find(x => x.key === k);
-      if (g) {
-        state.sel = new Set(g.songs.map(f => f.path));
-        state.anchor = state.indexMap.get(g.songs[0].path) ?? -1;
-        state.focus = state.indexMap.get(g.songs[g.songs.length - 1].path) ?? -1;
-        toast('已選取「' + k + '」的 ' + g.songs.length + ' 首，按標籤、類別或 F2 即可一次套用');
+      const head = state.display.find(d => d.h && d.key === k);
+      if (head) {
+        state.sel = new Set(head.songs.map(f => f.path));
+        state.anchor = state.indexMap.get(head.songs[0].path) ?? -1;
+        state.focus = state.indexMap.get(head.songs[head.songs.length - 1].path) ?? -1;
+        toast('已選取「' + head.name + '」的 ' + head.songs.length + ' 首');
       }
-      renderList(); renderTagbar(); renderNav();
-      return;
+      renderList(); renderInspector(); return;
     }
     const gh = e.target.closest('.ghead');
     if (gh) {
       const k = gh.dataset.g;
-      if (state.query.trim()) { toast('搜尋中會自動全部展開'); return; }
+      if (state.query.trim()) { toast('搜尋時會自動全部展開'); return; }
       if (state.expanded.has(k)) state.expanded.delete(k); else state.expanded.add(k);
       const keep = new Set(state.sel);
       computeList();
       for (const p of keep) if (state.indexMap.has(p)) state.sel.add(p);
-      renderList(); renderTagbar();
+      renderList(); renderInspector(); return;
+    }
+
+    // 右欄
+    const tab = e.target.closest('[data-tab]');
+    if (tab) { state.lastSet = tab.dataset.tab; renderInspector(true); return; }
+    const sc = e.target.closest('[data-setcat]');
+    if (sc) { setCategory(sc.dataset.setcat); return; }
+    if (e.target.closest('[data-metarevert]')) { revertMeta(); return; }
+    if (e.target.closest('[data-clear]')) { clearTags(); return; }
+    if (e.target.closest('[data-rmsongs]')) { removeSelectedSongs(); return; }
+    if (e.target.closest('[data-newtag]')) { tagSearchEnter(); return; }
+    const tact = e.target.closest('button[data-tact]');
+    const trow = e.target.closest('.trow[data-tag]');
+    if (tact && trow) {
+      const tag = trow.dataset.tag, set = trow.dataset.set;
+      if (tact.dataset.tact === 'rename') renameTag(set, tag);
+      else if (tact.dataset.tact === 'del') deleteTag(set, tag);
+      else { state.tagFilter = { set, name: tag }; state.sel = new Set(); refresh(); }
       return;
     }
-    if (e.target.closest('[data-editmeta]')) { openMetaDialog(); return; }
-    const cb = e.target.closest('.catbtn');
-    if (cb) { setCategory(cb.dataset.setcat); return; }
-    if (e.target.closest('[data-clear]')) { clearTags(); return; }
-    const tb = e.target.closest('.tagbtn');
-    if (tb) { if (applyTag(tb.dataset.tag, tb.dataset.set, 'toggle')) afterChange(true); }
+    if (trow) { tagRowClick(trow.dataset.tag, trow.dataset.set); return; }
   });
 
-  $('btnPick').onclick = pickFolder;
-  $('btnPick2').onclick = pickFolder;
-  $('btnAddSongs').onclick = pickSongs;
-  $('btnCompat').onclick = () => $('compatInput').click();
+  $('inspTop').addEventListener('change', e => {
+    const inp = e.target.closest('input[data-meta]');
+    if (inp) { commitMeta(inp.dataset.meta, inp.value, inp.dataset.mixed === '1'); return; }
+    const sel = e.target.closest('select[data-groupsel]');
+    if (sel) {
+      const set = activeSet();
+      if (sel.value === '__keep') return;
+      if (sel.value === '__new') {
+        const name = promptNewGroup(set);
+        if (name) assignGroup(set, name); else renderInspector(true);
+        return;
+      }
+      assignGroup(set, sel.value);
+    }
+  });
+  $('inspTop').addEventListener('keydown', e => {
+    const inp = e.target.closest('input[data-meta]');
+    if (!inp) return;
+    if (e.key === 'Enter') { inp.blur(); }
+    else if (e.key === 'Escape') { renderInspector(true); }
+  });
+  $('tagSearch').addEventListener('input', renderTagPane);
+  $('tagSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); tagSearchEnter(); }
+    else if (e.key === 'Escape') { e.target.value = ''; renderTagPane(); e.target.blur(); }
+  });
+
+  function setFacet(f) {
+    if (state.facet === f) return;
+    state.facet = f;
+    state.expanded = new Set();
+    state.sel = new Set(); state.anchor = state.focus = -1;
+    if (f === 'folder') { computeList(); for (const k of state.allHeadKeys) if (!k.includes('/')) state.expanded.add(k); }
+    rowsEl.scrollTop = 0;
+    refresh();
+  }
+  $('btnExpandAll').onclick = () => { for (const k of state.allHeadKeys) state.expanded.add(k); refresh(); };
+  $('btnCollapseAll').onclick = () => { state.expanded = new Set(); refresh(); };
+
   $('compatInput').addEventListener('change', e => { pickCompat(e.target.files); e.target.value = ''; });
   $('songInput').addEventListener('change', e => { addSongFiles(e.target.files); e.target.value = ''; });
   $('btnDownloadTags').onclick = downloadTags;
-  $('btnRemoveSongs').onclick = removeSelectedSongs;
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
-  $('btnAddTag').onclick = () => { addTagName($('newTag').value, $('newTagSet').value); $('newTag').value = ''; };
-  $('newTag').addEventListener('keydown', e => { if (e.key === 'Enter') { addTagName(e.target.value, $('newTagSet').value); e.target.value = ''; } });
+  $('btnHelp').onclick = () => $('dlgHelp').showModal();
+  $('msgClose').onclick = () => showMsg('');
   $('search').addEventListener('input', e => {
-    state.query = e.target.value; state.sel = new Set(); state.anchor = state.focus = -1;
+    state.query = e.target.value;
     refresh();
   });
+  for (const r of document.querySelectorAll('input[name=pmode]')) r.addEventListener('change', e => { state.playerMode = e.target.value; saveUi(); placeMini(); });
   $('optAutoNext').onchange = saveUi;
   $('optPlayNext').onchange = saveUi;
   if (!window.showDirectoryPicker) $('unsupported').style.display = '';
 
-  player.addEventListener('ended', () => {
-    if (!$('optPlayNext').checked) return;
-    const i = state.indexMap.get(state.curPath);
-    if (i !== undefined && i + 1 < state.list.length) playIndex(i + 1);
-  });
-
+  /* ---------- 鍵盤 ---------- */
   document.addEventListener('keydown', e => {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (document.querySelector('dialog[open]')) return;
     if (!ready()) return;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       state.sel = new Set(state.list.map(f => f.path));
       state.anchor = 0; state.focus = state.list.length - 1;
-      paintSel(); renderTagbar(); return;
+      selChanged(); return;
     }
     if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
     if (mod || e.altKey) return;
-    if (e.key === 'F2') { e.preventDefault(); openMetaDialog(); return; }
+    if (e.key === 'F2') { e.preventDefault(); const i = document.querySelector('#inspTop input[data-meta="title"]'); if (i) { i.focus(); i.select(); } else toast('請先選取歌曲'); return; }
+    if (e.key === '/') { e.preventDefault(); $('tagSearch').focus(); return; }
     if (e.key >= '1' && e.key <= '9') {
+      if (!targetFiles().length) { toast('請先選取歌曲'); return; }
       const set = activeSet();
       const t = state.data.tagSets[set][+e.key - 1];
       if (t) { e.preventDefault(); if (applyTag(t, set, 'toggle')) afterChange(true); }
     } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearTags(); }
-    else if (e.key === 'b' || e.key === 'B') { setCategory('bgm'); }
-    else if (e.key === 'e' || e.key === 'E') { setCategory('sfx'); }
-    else if (e.key === 'u' || e.key === 'U') { setCategory(''); }
-    else if (e.key === ' ') {
-      e.preventDefault();
-      if (player.src) { player.paused ? player.play() : player.pause(); }
-    } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
-      e.preventDefault(); e.shiftKey ? extend(1) : step(1);
-    } else if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') {
-      e.preventDefault(); e.shiftKey ? extend(-1) : step(-1);
-    } else if (e.key === 'Enter') {
-      if (state.focus >= 0) playIndex(state.focus);
-    } else if (e.key === 'Escape') {
-      state.sel = new Set(); state.anchor = state.focus = -1; paintSel(); renderTagbar();
-    }
+    else if (e.key === 'b' || e.key === 'B') setCategory('bgm');
+    else if (e.key === 'e' || e.key === 'E') setCategory('sfx');
+    else if (e.key === 'u' || e.key === 'U') setCategory('');
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') { e.preventDefault(); e.shiftKey ? extend(1) : step(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') { e.preventDefault(); e.shiftKey ? extend(-1) : step(-1); }
+    else if (e.key === 'Enter') { if (state.focus >= 0) playIndex(state.focus); }
+    else if (e.key === 'Escape') { state.sel = new Set(); state.anchor = state.focus = -1; selChanged(); }
   });
-
-  /* ---------- 群組（BGM／音效底下的子群組） ---------- */
-  function addGroupName(name, set) {
-    name = name.trim();
-    if (!name) return;
-    if (state.data.groups[set].includes(name)) { toast('「' + SET_LABEL[set] + '」裡已經有群組「' + name + '」'); return; }
-    pushUndo();
-    state.data.groups[set].push(name);
-    scheduleSave(); refresh();
-  }
-  function renameGroup(set, old) {
-    const name = (prompt('把群組「' + old + '」改名為：', old) || '').trim();
-    if (!name || name === old) return;
-    if (state.data.groups[set].includes(name)) { alert('已經有「' + name + '」這個群組。'); return; }
-    pushUndo();
-    const arr = state.data.groups[set];
-    arr[arr.indexOf(old)] = name;
-    for (const k of Object.keys(state.data.grp)) if (catOf(k) === set && state.data.grp[k] === old) state.data.grp[k] = name;
-    if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === old) state.groupFilter.name = name;
-    scheduleSave(); refresh();
-  }
-  function deleteGroup(set, name) {
-    const n = Object.keys(state.data.grp).filter(k => catOf(k) === set && state.data.grp[k] === name).length;
-    if (!confirm('刪除群組「' + name + '」？' + (n ? '\n裡面的 ' + n + ' 首歌會變成「未分群組」，歌曲和標籤都不會被刪除。' : '') + '\n（可按 Ctrl＋Z 復原）')) return;
-    pushUndo();
-    state.data.groups[set] = state.data.groups[set].filter(g => g !== name);
-    for (const k of Object.keys(state.data.grp)) if (catOf(k) === set && state.data.grp[k] === name) delete state.data.grp[k];
-    if (state.groupFilter && state.groupFilter.set === set && state.groupFilter.name === name) state.groupFilter = null;
-    scheduleSave(); refresh();
-  }
-  function assignGroup(set, name) {     // name 為空字串＝移出群組
-    const t = targetFiles();
-    if (!t.length) return;
-    const eligible = t.filter(f => { const c = catOf(f.path); return !c || c === set; });
-    if (!eligible.length) { toast('選取的歌曲類別與這個群組不同，已略過'); return; }
-    pushUndo();
-    for (const f of eligible) {
-      if (!catOf(f.path)) state.data.cats[f.path] = set;
-      if (name) state.data.grp[f.path] = name; else delete state.data.grp[f.path];
-    }
-    state.lastSet = set;
-    scheduleSave();
-    toast(name ? '已把 ' + eligible.length + ' 首加入群組「' + name + '」' : '已把 ' + eligible.length + ' 首移出群組');
-    afterChange(false);
-  }
-  $('btnAddGroup').onclick = () => { addGroupName($('newGroup').value, $('newTagSet').value); $('newGroup').value = ''; };
-  $('newGroup').addEventListener('keydown', e => { if (e.key === 'Enter') { addGroupName(e.target.value, $('newTagSet').value); e.target.value = ''; } });
-  $('tagbar').addEventListener('change', e => {
-    const sel = e.target.closest && e.target.closest('select[data-groupsel]');
-    if (!sel || !sel.value) return;
-    assignGroup(activeSet(), sel.value === '__none' ? '' : sel.value);
-  });
-
-  /* ---------- 編輯歌曲資訊（像標籤一樣存在標籤檔，不動原檔） ---------- */
-  const META_FIELDS = ['title', 'artist', 'album'];
-  function openMetaDialog() {
-    const t = targetFiles();
-    if (!t.length) { toast('請先選取歌曲'); return; }
-    for (const k of META_FIELDS) {
-      const input = $('meta_' + k);
-      const vals = new Set(t.map(f => effMeta(f)[k] || ''));
-      input.dataset.touched = '';
-      if (vals.size === 1) { input.value = [...vals][0]; input.placeholder = ''; }
-      else { input.value = ''; input.placeholder = '（多首的值不同，留空表示不修改）'; }
-    }
-    $('metaCount').textContent = t.length > 1 ? '將套用到已選的 ' + t.length + ' 首' : t[0].path;
-    $('dlgMeta').showModal();
-  }
-  for (const k of META_FIELDS) {
-    $('meta_' + k).addEventListener('input', e => { e.target.dataset.touched = '1'; });
-    $('meta_' + k).addEventListener('keydown', e => { if (e.key === 'Enter') $('btnMetaApply').click(); });
-  }
-  $('btnMetaApply').onclick = () => {
-    const t = targetFiles();
-    const touched = META_FIELDS.filter(k => $('meta_' + k).dataset.touched);
-    $('dlgMeta').close();
-    if (!t.length || !touched.length) return;
-    pushUndo();
-    for (const f of t) {
-      const o = Object.assign({}, state.data.meta[f.path]);
-      for (const k of touched) o[k] = $('meta_' + k).value.trim();
-      state.data.meta[f.path] = o;
-    }
-    scheduleSave(); refresh();
-    toast('已更新 ' + t.length + ' 首的資訊');
-  };
-  $('btnMetaRevert').onclick = () => {
-    const t = targetFiles().filter(f => state.data.meta[f.path]);
-    $('dlgMeta').close();
-    if (!t.length) { toast('選取的歌曲沒有被修改過'); return; }
-    pushUndo();
-    for (const f of t) delete state.data.meta[f.path];
-    scheduleSave(); refresh();
-    toast('已還原 ' + t.length + ' 首為檔案內建的資訊');
-  };
-  $('btnMetaCancel').onclick = () => $('dlgMeta').close();
-
-  /* ---------- 分類檢視、播放器位置 ---------- */
-  let navTimer = 0;
-  function scheduleNavRefresh() { if (navTimer) return; navTimer = setTimeout(() => { navTimer = 0; if (drag) { scheduleNavRefresh(); return; } const top = rowsEl.scrollTop; refresh(); rowsEl.scrollTop = top; }, 900); }
-  $('facet').addEventListener('change', e => {
-    state.facet = e.target.value; state.expanded = new Set();
-    state.sel = new Set(); state.anchor = state.focus = -1;
-    refresh();
-  });
-  $('btnExpandAll').onclick = () => { for (const g of state.groupsView) state.expanded.add(g.key); refresh(); };
-  $('btnCollapseAll').onclick = () => { state.expanded = new Set(); state.sel = new Set(); state.anchor = state.focus = -1; refresh(); };
-  function syncUiControls() {
-    $('facet').value = state.facet;
-    $('btnPlayerMode').textContent = state.playerMode === 'inline' ? '播放器：嵌入列' : '播放器：底部條';
-  }
-  $('btnPlayerMode').onclick = () => {
-    state.playerMode = state.playerMode === 'inline' ? 'bottom' : 'inline';
-    syncUiControls(); saveUi(); placeMini();
-  };
-
-  const mini = document.createElement('div');
-  mini.className = 'mini';
-  mini.innerHTML = '<button data-m="prev" title="上一首">⏮</button><button data-m="play">▶</button><button data-m="next" title="下一首">⏭</button><input type="range" min="0" max="1000" value="0" step="1"><span class="tm">0:00 / 0:00</span>';
-  const miniSeek = mini.querySelector('input'), miniTime = mini.querySelector('.tm'), miniPlay = mini.querySelector('[data-m="play"]');
-  const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  function updateMini() {
-    const d = player.duration || 0, t = player.currentTime || 0;
-    if (document.activeElement !== miniSeek) miniSeek.value = d ? Math.round(t / d * 1000) : 0;
-    miniTime.textContent = fmt(t) + ' / ' + fmt(d);
-    miniPlay.textContent = player.paused ? '▶' : '⏸';
-  }
-  for (const ev of ['timeupdate', 'loadedmetadata', 'play', 'pause', 'ended']) player.addEventListener(ev, updateMini);
-  miniSeek.addEventListener('input', () => { if (player.duration) player.currentTime = miniSeek.value / 1000 * player.duration; });
-  mini.addEventListener('mousedown', e => { e.stopPropagation(); const r = mini.closest('.row'); if (r) r.draggable = false; });
-  document.addEventListener('mouseup', () => {
-    const r = mini.closest('.row');
-    if (r) { const f = state.list[+r.dataset.i]; r.draggable = !!f && state.sel.has(f.path); }
-  });
-  mini.addEventListener('click', e => {
-    const b = e.target.closest('button[data-m]');
-    if (!b) return;
-    e.stopPropagation();
-    if (b.dataset.m === 'play') { if (player.src) player.paused ? player.play() : player.pause(); }
-    else step(b.dataset.m === 'next' ? 1 : -1);
-  });
-  function placeMini() {
-    const idx = state.indexMap.get(state.curPath);
-    const inline = state.playerMode === 'inline' && idx !== undefined && state.list.length > 0;
-    inner.querySelectorAll('.row.hasmini').forEach(r => { if (!inline || +r.dataset.i !== idx) r.classList.remove('hasmini'); });
-    let attached = false;
-    if (inline) {
-      const row = inner.querySelector('.row[data-i="' + idx + '"]');
-      if (row) {
-        const title = row.querySelector('.title');
-        if (mini.parentElement !== title) title.appendChild(mini);
-        row.classList.add('hasmini');
-        attached = true;
-      }
-    }
-    if (!attached && mini.parentElement) mini.remove();
-    $('nowBar').style.display = attached ? 'none' : '';
-    updateMini();
-  }
 
   /* ---------- 找不到的檔案 ---------- */
   function missingPaths() {
-    const keys = new Set([...Object.keys(state.data.files), ...Object.keys(state.data.cats), ...Object.keys(state.data.grp), ...Object.keys(state.data.meta)]);
+    const keys = new Set(allRecordMaps().flatMap(o => Object.keys(o)));
     return Array.from(keys).filter(p => !state.fileMap.has(p));
   }
   function renderMissingBtn() {
     const m = ready() ? missingPaths() : [];
     const b = $('btnMissing');
     b.style.display = m.length ? '' : 'none';
-    b.textContent = '檢視找不到的檔案（' + m.length + '）';
+    b.textContent = m.length + ' 筆紀錄找不到檔案';
   }
   $('btnMissing').onclick = () => {
     $('missList').innerHTML = missingPaths().map(p => esc(p) + '　→　' + esc((catOf(p) ? SET_LABEL[catOf(p)] + '：' : '') + tagsOf(p).join('、'))).join('<br>');
     $('dlgMissing').showModal();
   };
-  $('btnMissClose').onclick = () => $('dlgMissing').close();
   $('btnMissClear').onclick = () => {
-    if (!confirm('這會把這些檔案的紀錄刪除（可按 Ctrl＋Z 復原）。確定嗎？')) return;
+    if (!confirm('移除這些紀錄？（Ctrl＋Z 可復原）')) return;
     pushUndo();
-    for (const p of missingPaths()) for (const o of [state.data.files, state.data.cats, state.data.grp, state.data.meta]) delete o[p];
+    for (const p of missingPaths()) for (const o of allRecordMaps()) delete o[p];
     scheduleSave(); $('dlgMissing').close(); refresh();
   };
 
   /* ---------- 匯出 m3u ---------- */
   $('btnExport').onclick = () => {
-    if (!state.list.length) { alert('目前清單是空的。'); return; }
+    const songs = state.facet === 'none' ? state.list : state.display.filter(d => d.h && d.depth === 0).flatMap(d => d.songs);
+    if (!songs.length) { toast('目前清單是空的'); return; }
     const onlyDir = state.sources.length === 1 && state.sources[0].kind === 'dir';
-    const lines = state.list.map(f => f.src.kind === 'files' ? f.name : (onlyDir ? f.rel : f.path));
+    const lines = songs.map(f => f.src.kind === 'files' ? f.name : (onlyDir ? f.rel : f.path));
     const blob = new Blob(['#EXTM3U\n' + lines.join('\n')], { type: 'audio/x-mpegurl' });
     const a = document.createElement('a');
-    const label = state.tagFilter && state.tagFilter !== '__untagged' ? state.tagFilter : ({ all: '全部', bgm: 'BGM', sfx: '音效', unset: '未指定' }[state.catFilter]);
+    const label = state.tagFilter ? state.tagFilter.name : state.groupFilter && state.groupFilter.name !== '__none' ? state.groupFilter.name : ({ all: '全部', bgm: 'BGM', sfx: '音效', unset: '未指定' }[state.catFilter]);
     a.href = URL.createObjectURL(blob);
     a.download = label + '.m3u';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast(onlyDir ? '請把 m3u 放在音樂資料夾裡，播放器才找得到歌曲' : '路徑含資料夾名稱，請把 m3u 放在這些資料夾的上一層；單首歌曲只有檔名，播放器可能找不到');
+    toast(onlyDir ? '請把 m3u 放在音樂資料夾裡，播放器才找得到歌曲' : '請把 m3u 放在這些資料夾的上一層；單首歌曲只有檔名，播放器可能找不到');
   };
 
   window.addEventListener('beforeunload', e => {
-    if (state.dirty || (state.saveTimer && $('saveState').textContent.startsWith('尚未'))) { e.preventDefault(); e.returnValue = ''; }
+    if (state.dirty || state.saveTimer) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  /* ---------- 啟動：接回上次的來源 ---------- */
+  /* ---------- 啟動 ---------- */
   async function init() {
     loadUi();
-    syncUiControls();
-    renderNav();
+    ensureTags();
+    player.volume = $('vol').value / 100;
+    for (const r of document.querySelectorAll('input[name=pmode]')) r.checked = r.value === state.playerMode;
+    updateUndoBtns();
+    refresh();
     state.metaCache = (await store.get('metaCache')) || {};
     const bak = await store.get('data:global');
     if (bak) { try { state.backup = JSON.parse(bak); } catch (e) {} }
     let saved = await store.get('sources');
-    if (!saved) {                                           // 舊版只記一個資料夾
+    if (!saved) {
       const h = await store.get('lastHandle');
       saved = h ? [{ kind: 'dir', handle: h }] : [];
     }
@@ -1861,7 +2267,7 @@
     if (pending.length) {
       const box = $('resumeBox');
       box.style.display = '';
-      box.innerHTML = '<div style="margin-bottom:8px">上次使用的來源需要重新授權：</div>' +
+      box.innerHTML = '<div style="margin-bottom:6px;color:var(--text)">上次使用的來源需要重新授權：</div>' +
         pending.map((p, i) => '<div class="r"><b>' + esc(p.label) + '</b><button data-resume="' + i + '">繼續使用</button></div>').join('');
       box.onclick = e => {
         const b = e.target.closest('[data-resume]');
