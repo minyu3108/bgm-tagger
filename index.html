@@ -89,6 +89,8 @@
 <header>
   <h1>BGM 分類標籤工具</h1>
   <button id="btnPick" class="primary">選擇資料夾</button>
+  <button id="btnCompat" title="選擇資料夾失敗時使用；只能讀取，標籤需手動下載儲存">相容模式（唯讀）</button>
+  <input type="file" id="compatInput" webkitdirectory multiple style="display:none">
   <span id="folderName">尚未選擇資料夾</span>
   <span id="saveState"></span>
 </header>
@@ -106,11 +108,13 @@
     <h2>其他</h2>
     <div class="addtag" style="flex-direction:column">
       <button id="btnExport">匯出目前清單為 m3u</button>
+      <button id="btnDownloadTags" class="primary" style="display:none">下載標籤檔 bgm-tags.json</button>
       <button id="btnMissing" style="display:none">檢視找不到的檔案</button>
     </div>
   </aside>
 
   <section class="list">
+    <div id="msg" style="display:none;padding:10px 14px;background:#3a2c14;color:#f1d29a;border-bottom:1px solid var(--line);font-size:13px;white-space:pre-wrap"></div>
     <div class="toolbar">
       <input type="search" id="search" placeholder="搜尋檔名或路徑…">
       <span class="info" id="listInfo"></span>
@@ -163,6 +167,9 @@
   const $ = id => document.getElementById(id);
   const state = {
     root: null,
+    ready: false,
+    mode: 'fs',           // 'fs'：直接存取資料夾；'compat'：相容模式（唯讀）
+    dirty: false,         // 相容模式下，標籤有改動但尚未下載
     files: [],            // { path, name, handle }
     data: { version: 1, tags: [], files: {} },
     view: VIEW_ALL,       // VIEW_ALL / VIEW_NONE / tag name
@@ -186,43 +193,110 @@
   }
 
   /* ---------- 選資料夾與掃描 ---------- */
+  function showMsg(text) {
+    const el = $('msg');
+    if (!text) { el.style.display = 'none'; return; }
+    el.textContent = text;
+    el.style.display = '';
+  }
+
+  function envInfo() {
+    return '環境資訊：網址開頭 ' + location.protocol + '，安全環境 ' + window.isSecureContext +
+      '，showDirectoryPicker ' + (window.showDirectoryPicker ? '可用' : '不可用');
+  }
+
   async function pickFolder() {
+    showMsg('');
     if (!window.showDirectoryPicker) {
-      alert('這個瀏覽器不支援選取資料夾，請改用 Chrome 或 Edge。');
+      showMsg('這個瀏覽器不支援直接存取資料夾，請改用 Chrome／Edge，或使用「相容模式（唯讀）」。\n' + envInfo());
       return;
     }
     let handle;
     try {
       handle = await window.showDirectoryPicker({ mode: 'readwrite' });
     } catch (e) {
-      if (e.name !== 'AbortError') alert('無法開啟資料夾：' + e.message);
+      if (e.name !== 'AbortError') {
+        showMsg('無法開啟資料夾選擇視窗：' + e.name + '：' + e.message +
+          '\n可改用上方的「相容模式（唯讀）」。\n' + envInfo());
+      }
       return;
     }
-    state.root = handle;
     $('folderName').textContent = '掃描中：' + handle.name + ' …';
     $('emptyState').style.display = 'none';
+    try {
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') throw new Error('瀏覽器沒有給予資料夾的讀寫權限（狀態：' + perm + '）');
 
-    state.files = [];
-    await scan(handle, '');
-    state.files.sort((a, b) => a.path.localeCompare(b.path, 'zh-Hant', { numeric: true }));
-    await loadTagFile();
+      const files = [];
+      await scan(handle, '', files);
+      files.sort((a, b) => a.path.localeCompare(b.path, 'zh-Hant', { numeric: true }));
 
-    $('folderName').textContent = handle.name + '（' + state.files.length + ' 首）';
+      state.mode = 'fs';
+      state.root = handle;
+      state.files = files;
+      state.dirty = false;
+      await loadTagFileFromHandle();
+      finishLoad(handle.name);
+    } catch (e) {
+      $('folderName').textContent = '掃描失敗';
+      showMsg('讀取資料夾失敗：' + e.name + '：' + e.message +
+        '\n如果是以雙擊（file://）方式開啟，Chrome 可能不允許這個功能，請改用上方的「相容模式（唯讀）」。\n' + envInfo());
+      if (!state.ready) showEmpty('無法讀取資料夾，請看上方的錯誤訊息。');
+    }
+  }
+
+  async function scan(dir, prefix, out) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') {
+        await scan(h, prefix + name + '/', out);
+      } else if (AUDIO_EXT.includes(extOf(name))) {
+        out.push({ path: prefix + name, name, handle: h });
+      }
+    }
+  }
+
+  // 相容模式：用 <input webkitdirectory> 取得檔案，只能讀不能寫
+  async function pickCompat(fileList) {
+    showMsg('');
+    const arr = Array.from(fileList || []);
+    if (!arr.length) return;
+    try {
+      const rootName = (arr[0].webkitRelativePath || '').split('/')[0] || '資料夾';
+      const files = [];
+      let tagFile = null;
+      for (const f of arr) {
+        const rel = (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name;
+        if (rel === TAG_FILE) tagFile = f;
+        else if (AUDIO_EXT.includes(extOf(f.name))) files.push({ path: rel, name: f.name, file: f });
+      }
+      files.sort((a, b) => a.path.localeCompare(b.path, 'zh-Hant', { numeric: true }));
+      state.mode = 'compat';
+      state.root = null;
+      state.files = files;
+      state.dirty = false;
+      state.data = { version: 1, tags: [], files: {} };
+      if (tagFile) applyTagText(await tagFile.text());
+      if (!state.data.tags.length) state.data.tags = ['戰鬥', '日常', '悲傷', '緊張', '輕鬆'];
+      finishLoad(rootName + '（相容模式）');
+      showMsg('相容模式：瀏覽器不會讓網頁直接寫入資料夾。標籤改完後，請按左側「下載標籤檔」，再把下載的 bgm-tags.json 覆蓋到音樂資料夾裡，下次選資料夾才讀得到。');
+    } catch (e) {
+      showMsg('相容模式讀取失敗：' + e.name + '：' + e.message);
+    }
+  }
+
+  function finishLoad(name) {
+    state.ready = true;
+    $('emptyState').style.display = 'none';
+    $('folderName').textContent = name + '（' + state.files.length + ' 首）';
+    $('btnDownloadTags').style.display = state.mode === 'compat' ? '' : 'none';
     state.view = VIEW_ALL;
     state.cur = -1;
     refresh();
-    if (!state.files.length) showEmpty('這個資料夾裡沒有找到音訊檔。');
-    setSaveState('');
-  }
-
-  async function scan(dir, prefix) {
-    for await (const [name, h] of dir.entries()) {
-      if (h.kind === 'directory') {
-        await scan(h, prefix + name + '/');
-      } else if (AUDIO_EXT.includes(extOf(name))) {
-        state.files.push({ path: prefix + name, name, handle: h });
-      }
+    if (!state.files.length) {
+      showMsg('這個資料夾（含子資料夾）裡沒有找到音訊檔。支援副檔名：' + AUDIO_EXT.join('、'));
     }
+    setSaveState('');
   }
 
   function showEmpty(msg) {
@@ -233,46 +307,68 @@
   }
 
   /* ---------- 標籤檔讀寫 ---------- */
-  async function loadTagFile() {
+  function applyTagText(text) {
+    const obj = JSON.parse(text);
+    if (obj && typeof obj === 'object') {
+      state.data.tags = Array.isArray(obj.tags) ? obj.tags.filter(t => typeof t === 'string') : [];
+      state.data.files = (obj.files && typeof obj.files === 'object') ? obj.files : {};
+      // 檔案裡出現但沒登記的標籤也補進清單
+      for (const arr of Object.values(state.data.files)) {
+        for (const t of arr) if (!state.data.tags.includes(t)) state.data.tags.push(t);
+      }
+    }
+  }
+
+  async function loadTagFileFromHandle() {
     state.data = { version: 1, tags: [], files: {} };
     try {
       const fh = await state.root.getFileHandle(TAG_FILE);
-      const text = await (await fh.getFile()).text();
-      const obj = JSON.parse(text);
-      if (obj && typeof obj === 'object') {
-        state.data.tags = Array.isArray(obj.tags) ? obj.tags.filter(t => typeof t === 'string') : [];
-        state.data.files = (obj.files && typeof obj.files === 'object') ? obj.files : {};
-        // 檔案裡出現但沒登記的標籤也補進清單
-        for (const arr of Object.values(state.data.files)) {
-          for (const t of arr) if (!state.data.tags.includes(t)) state.data.tags.push(t);
-        }
-      }
+      applyTagText(await (await fh.getFile()).text());
     } catch (e) {
       if (e.name !== 'NotFoundError') {
-        alert('讀取 ' + TAG_FILE + ' 失敗，將以空白標籤開始。\n原因：' + e.message);
+        showMsg('讀取 ' + TAG_FILE + ' 失敗，將以空白標籤開始。原因：' + e.message);
       }
     }
     if (!state.data.tags.length) state.data.tags = ['戰鬥', '日常', '悲傷', '緊張', '輕鬆'];
   }
 
+  function tagJsonText() {
+    for (const k of Object.keys(state.data.files)) {
+      if (!state.data.files[k].length) delete state.data.files[k];
+    }
+    return JSON.stringify(state.data, null, 2);
+  }
+
+  function downloadTags() {
+    const blob = new Blob([tagJsonText()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = TAG_FILE;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    state.dirty = false;
+    setSaveState('已下載標籤檔，請覆蓋到音樂資料夾', 'ok');
+  }
+
   function scheduleSave() {
+    if (state.mode === 'compat') {
+      state.dirty = true;
+      setSaveState('有尚未下載的變更（請按「下載標籤檔」）', 'err');
+      return;
+    }
     setSaveState('尚未儲存…');
     clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(saveNow, 600);
   }
 
   async function saveNow() {
-    if (!state.root) return;
+    if (!state.root || state.mode !== 'fs') return;
     if (state.saving) { scheduleSave(); return; }
     state.saving = true;
     try {
-      // 清掉沒有標籤的空紀錄
-      for (const k of Object.keys(state.data.files)) {
-        if (!state.data.files[k].length) delete state.data.files[k];
-      }
       const fh = await state.root.getFileHandle(TAG_FILE, { create: true });
       const w = await fh.createWritable();
-      await w.write(JSON.stringify(state.data, null, 2));
+      await w.write(tagJsonText());
       await w.close();
       setSaveState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }), 'ok');
     } catch (e) {
@@ -369,7 +465,7 @@
   function renderList() {
     computeList();
     const box = $('rows');
-    if (!state.root) return;
+    if (!state.ready) return;
     if (!state.list.length) {
       box.innerHTML = '<div class="empty"><p>' + (state.files.length ? '沒有符合條件的歌曲。' : '') + '</p></div>';
     } else {
@@ -402,7 +498,7 @@
     if (!f) return;
     state.cur = i;
     try {
-      const file = await f.handle.getFile();
+      const file = f.file || await f.handle.getFile();
       if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
       state.objectUrl = URL.createObjectURL(file);
       const p = $('player');
@@ -455,7 +551,7 @@
     return Object.keys(state.data.files).filter(p => !have.has(p));
   }
   function renderMissingBtn() {
-    const m = state.root ? missingPaths() : [];
+    const m = state.ready ? missingPaths() : [];
     const b = $('btnMissing');
     b.style.display = m.length ? '' : 'none';
     b.textContent = '檢視找不到的檔案（' + m.length + '）';
@@ -477,6 +573,9 @@
   /* ---------- 事件 ---------- */
   $('btnPick').onclick = pickFolder;
   $('btnPick2').onclick = pickFolder;
+  $('btnCompat').onclick = () => $('compatInput').click();
+  $('compatInput').addEventListener('change', e => { pickCompat(e.target.files); e.target.value = ''; });
+  $('btnDownloadTags').onclick = downloadTags;
   if (!window.showDirectoryPicker) $('unsupported').style.display = '';
 
   $('btnAddTag').onclick = () => { addTag($('newTag').value); $('newTag').value = ''; };
@@ -543,7 +642,7 @@
   };
 
   window.addEventListener('beforeunload', e => {
-    if (state.saveTimer && $('saveState').textContent.startsWith('尚未')) { e.preventDefault(); e.returnValue = ''; }
+    if (state.dirty || (state.saveTimer && $('saveState').textContent.startsWith('尚未'))) { e.preventDefault(); e.returnValue = ''; }
   });
 
   renderNav();
