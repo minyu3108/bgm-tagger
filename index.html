@@ -113,6 +113,7 @@
   .row .title > span { display: block; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
   .row .title > span i { font-style: normal; color: #b9c4d6; }
   .row .title > span i.ed { color: var(--warn); }
+  .row .title > span i.dv { color: var(--dim); }
   .catb { font-size: 11px; padding: 0 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid; white-space: nowrap; }
   .catb.bgm { color: #8fc2ff; border-color: #2f5f96; }
   .catb.sfx { color: var(--sfx); border-color: #8a5428; }
@@ -360,6 +361,8 @@
     <ul>
       <li>右欄可修改標題、作者、專輯，改完按「儲存」或 Enter 才會套用，Esc 取消。修改存在標籤檔裡，不會改動音樂檔。</li>
       <li>沒儲存就切換到別首歌，修改會被捨棄。</li>
+      <li>欄位會直接顯示目前的文字（沒有標題時是檔名），點進去會全選，可以直接複製。</li>
+      <li>沒有作者的歌顯示「未知」，沒有專輯的顯示「無」。</li>
       <li>選取多首時，只會修改你動過的欄位。</li>
     </ul>
     <h4>從清單移除（不刪檔案）</h4>
@@ -475,9 +478,14 @@
     const o = state.data.meta[f.path];
     return o ? Object.assign({}, base, o) : base;
   }
-  function facetValue(f) {
+  const META_DEFAULT = { artist: '未知', album: '無' };
+  // 畫面上顯示的值：沒有標題用檔名，沒有作者顯示「未知」，沒有專輯顯示「無」
+  function shownMeta(f) {
     const m = effMeta(f);
-    return (state.facet === 'artist' ? m.artist : m.album) || '（未知）';
+    return { title: m.title || baseName(f.name), artist: m.artist || META_DEFAULT.artist, album: m.album || META_DEFAULT.album };
+  }
+  function facetValue(f) {
+    return shownMeta(f)[state.facet === 'artist' ? 'artist' : 'album'];
   }
 
   function setSaveState(text, cls) { const el = $('saveState'); el.textContent = text; el.className = cls || ''; }
@@ -1444,9 +1452,9 @@
   function subLine(f) {
     const m = effMeta(f);
     const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
-    const info = [m.artist, m.album].filter(Boolean).map(esc).join(' — ');
+    const part = k => m[k] ? '<i>' + esc(m[k]) + '</i>' : '<i class="dv">' + META_DEFAULT[k] + '</i>';
     const ed = state.data.meta[f.path] ? '<i class="ed" title="資訊已在工具內修改">已修改</i>　' : '';
-    return ed + (info ? '<i>' + info + '</i>' + (state.facet === 'folder' ? '' : '　·　') : '') + (state.facet === 'folder' ? '' : esc(dir));
+    return ed + part('artist') + ' — ' + part('album') + (state.facet === 'folder' ? '' : '　·　' + esc(dir));
   }
   function updateRowMeta(path) {
     const i = state.indexMap.get(path);
@@ -1468,7 +1476,8 @@
       if (state.showHidden !== isHidden(f.path)) return false;
       if (q) {
         const m = effMeta(f);
-        const hay = (f.path + ' ' + (m.artist || '') + ' ' + (m.album || '') + ' ' + (m.title || '') + ' ' + tagsOf(f.path).join(' ')).toLowerCase();
+        const sm = shownMeta(f);
+        const hay = (f.path + ' ' + sm.artist + ' ' + sm.album + ' ' + (m.title || '') + ' ' + tagsOf(f.path).join(' ')).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       const c = catOf(f.path);
@@ -1518,7 +1527,8 @@
       const map = new Map();
       for (const f of filtered) { const k = facetValue(f); if (!map.has(k)) map.set(k, []); map.get(k).push(f); }
       const keys = Array.from(map.keys()).sort((a, b) => {
-        const ua = a === '（未知）', ub = b === '（未知）';
+        const dflt = META_DEFAULT[state.facet];
+        const ua = a === dflt, ub = b === dflt;
         return ua !== ub ? (ua ? 1 : -1) : cmp(a, b);
       });
       for (const k of keys) {
@@ -1725,7 +1735,10 @@
       const o = Object.assign({}, state.data.meta[f.path]);
       for (const [k, v] of edits) {
         const base = (state.meta.get(f.path) || {})[k] || '';
-        if (v === base) delete o[k]; else o[k] = v;
+        const dflt = k === 'title' ? baseName(f.name) : META_DEFAULT[k];
+        if (v === base) delete o[k];                              // 和檔案內建的一樣
+        else if (!base && (v === dflt || v === '')) delete o[k];   // 檔案本來就沒有，填的是預設值
+        else o[k] = v;
       }
       if (Object.keys(o).length) state.data.meta[f.path] = o; else delete state.data.meta[f.path];
     }
@@ -1805,10 +1818,10 @@
       state.data.groups[set].map(g => '<option value="' + esc(g) + '"' + (gsame === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') +
       '<option value="__new">＋ 新增' + SET_LABEL[set] + '群組…</option></select></div>';
     for (const k of META_FIELDS) {
-      const vals = new Set(t.map(f => effMeta(f)[k] || ''));
+      const vals = new Set(t.map(f => shownMeta(f)[k]));
       const mixed = vals.size > 1;
       const edited = t.some(f => state.data.meta[f.path] && k in state.data.meta[f.path]);
-      const ph = mixed ? '（多個不同值）' : (k === 'title' && t.length === 1 ? baseName(t[0].name) : '（無）');
+      const ph = mixed ? '（多個不同值，留空表示不修改）' : '';
       h += '<div class="field"><label>' + META_LABEL[k] + '</label><input type="text" data-meta="' + k + '" data-mixed="' + (mixed ? 1 : 0) + '" class="' + (edited ? 'edited' : '') + '" value="' + (mixed ? '' : esc([...vals][0])) + '" placeholder="' + esc(ph) + '"></div>';
     }
     h += '<div class="metabar" id="metaBar"><button class="primary" data-metasave="1" title="Enter">儲存</button><button data-metacancel="1" title="Esc">取消</button></div>';
@@ -1972,9 +1985,9 @@
   function updateNowPlaying() {
     const f = state.fileMap.get(state.curPath);
     if (!f) { $('npTitle').textContent = '未播放'; $('npSub').textContent = ''; return; }
-    const m = effMeta(f);
-    $('npTitle').textContent = m.title || baseName(f.name);
-    $('npSub').textContent = [m.artist, m.album].filter(Boolean).join(' — ') || f.path;
+    const m = shownMeta(f);
+    $('npTitle').textContent = m.title;
+    $('npSub').textContent = m.artist + ' — ' + m.album;
   }
 
   function step(d) {
@@ -2352,6 +2365,10 @@
     if (trow) { tagRowClick(trow.dataset.tag, trow.dataset.set); return; }
   });
 
+  $('inspTop').addEventListener('focusin', e => {
+    const inp = e.target.closest('input[data-meta]');
+    if (inp && !inp.classList.contains('dirty')) setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0);
+  });
   $('inspTop').addEventListener('input', e => {
     const inp = e.target.closest('input[data-meta]');
     if (!inp) return;
