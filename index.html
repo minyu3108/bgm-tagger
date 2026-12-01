@@ -106,7 +106,7 @@
   /* 中間：清單 */
   section.list { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .toolbar { display: flex; gap: 8px; row-gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); align-items: center; min-width: 0; flex-wrap: wrap; }
-  .search { position: relative; flex: 0 1 240px; min-width: 120px; }
+  .search { position: relative; flex: 1 1 120px; min-width: 120px; max-width: 260px; }
   .search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--sub); }
   .search input { padding-left: 30px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -220,6 +220,19 @@
   .lensug button { font-size: 12px; padding: 2px 10px; }
   .row .dur { font-size: 12px; color: var(--sub); flex-shrink: 0; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
   .row .dur em { font-style: normal; color: var(--accent); margin-right: 6px; }
+  .row .col { font-size: 12px; color: var(--sub); flex-shrink: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .row .c-type { font-size: 10px; font-weight: 600; letter-spacing: .04em; min-width: 34px; text-align: center; padding: 0 4px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); color: var(--sub); }
+  .row .c-size { min-width: 52px; }
+  .row .c-bpm { min-width: 54px; }
+  .row .c-int, .row .c-bright { min-width: 44px; }
+  .row .sortb { font-size: 12px; color: var(--accent); flex-shrink: 0; white-space: nowrap; }
+  .colrow { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px; border-radius: 6px; }
+  .colrow:hover { background: var(--panel2); }
+  .colrow label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font-size: 13px; }
+  .colrow small { color: var(--sub); font-size: 12px; }
+  .colrow.off label { color: var(--sub); }
+  .collist { border: 1px solid var(--line); border-radius: 8px; padding: 4px; margin-top: 6px; }
+  .fl.fileinfo { margin: 8px 0 0; }
   .trow.snd { border-left-color: var(--ok); }
   .trow .tpct { font-size: 11px; color: var(--ok); }
   #anaState { font-size: 12px; color: var(--sub); white-space: nowrap; }
@@ -292,7 +305,7 @@
     .brand, #folderName, #anaState { display: none; }
     .toolbar .info { margin-left: 0; order: 10; flex-basis: 100%; }
     .row .chips { max-width: 30%; }
-    .row .dur { display: none; }
+    .row .dur, .row .c-size, .row .c-bpm, .row .c-int, .row .c-bright { display: none; }
     footer#playerBar { gap: 10px; padding: 0 10px; }
     .np { width: 140px; }
   }
@@ -389,8 +402,9 @@
         <button id="btnExpandAll" title="全部展開">展開</button><button id="btnCollapseAll" title="全部收合">收合</button>
       </div>
       <div id="chips"></div>
+      <button id="btnCols" class="icon" title="清單顯示的資訊：選擇每一列要顯示哪些資訊和順序"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></button>
       <span class="info" id="listInfo"></span>
-      <button id="btnExport" title="把目前清單匯出成播放器能開的 m3u 播放清單">匯出 m3u</button>
+      <button id="btnExport" title="把目前清單匯出成播放器能開的 m3u 播放清單"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>m3u</button>
     </div>
     <div id="rows">
       <div class="empty" id="emptyState">
@@ -476,6 +490,11 @@
       <li><b>依聲音推薦</b>：標籤面板中綠線標示的標籤，是和這首聲音最相近、而且你已經貼過標籤的歌所用的標籤，百分比越高越多相近的歌有這個標籤。同一類別裡至少要有 5 首已貼標籤的歌才會出現，貼得越多越準。</li>
       <li>選取未指定類別的歌時，右欄會依長度建議設為 BGM 或音效（短於幾秒算音效，可在 ⚙ 調整），按「套用」即可。</li>
     </ul>
+    <h4>清單顯示的資訊</h4>
+    <ul>
+      <li>清單上方的欄位圖示（三欄的方框）可以選擇每一列要顯示哪些資訊（檔案類型、長度、大小、BPM、激烈度、明亮度、類別、標籤），並調整順序；第二行的作者、專輯和資料夾也可以關掉。</li>
+      <li>右欄「資訊」裡可以看到檔案類型、大小和修改日期；選取多首時會顯示總大小。</li>
+    </ul>
     <h4>編輯歌曲資訊</h4>
     <ul>
       <li>右欄可修改標題、作者、專輯，改完按「儲存」或 Enter 才會套用，Esc 取消。修改存在標籤檔裡，不會改動音樂檔。</li>
@@ -519,6 +538,18 @@
       <span><kbd>Ctrl</kbd>＋<kbd>Z</kbd> ／ <kbd>Y</kbd></span><span>復原／重做</span>
     </div>
   </div>
+</dialog>
+
+<dialog id="dlgCols">
+  <div class="dlg-h"><h3>清單顯示的資訊</h3><button class="icon ghost" data-close>✕</button></div>
+  <div class="dlg-b">
+    <h4>第二行</h4>
+    <div class="collist" id="colsSub"></div>
+    <h4>右側（由左到右，可用 ↑↓ 調整順序）</h4>
+    <div class="collist" id="colsMain"></div>
+    <p style="font-size:12px">變更會立刻套用並記住。視窗較窄時，部分數值欄位會自動隱藏。</p>
+  </div>
+  <div class="dlg-btns"><button id="btnColsReset">恢復預設</button><button class="primary" data-close>完成</button></div>
 </dialog>
 
 <dialog id="dlgMissing">
@@ -567,6 +598,15 @@
   };
 
   const $ = id => document.getElementById(id);
+  // 清單每一列可顯示的資訊
+  const COL_DEF = {
+    type: ['檔案類型', 'MP3、WAV…'], dur: ['長度', ''], size: ['檔案大小', ''], bpm: ['BPM', '需要聲音分析'],
+    int: ['激烈度', '需要聲音分析'], bright: ['明亮度', '需要聲音分析'], cat: ['類別', 'BGM／音效與群組'], tags: ['標籤', ''],
+  };
+  const COL_ORDER_ALL = ['type', 'dur', 'size', 'bpm', 'int', 'bright', 'cat', 'tags'];
+  const COL_DEFAULT = ['type', 'dur', 'cat', 'tags'];
+  const SUB_DEF = { meta: ['作者 — 專輯', ''], dir: ['資料夾路徑', '「資料夾」檢視時不顯示'] };
+  const SUB_DEFAULT = ['meta', 'dir'];
   const rowsEl = $('rows'), inner = $('rowsInner'), mq = $('marquee'), player = $('player');
 
   const state = {
@@ -583,6 +623,7 @@
     lastSet: 'bgm', recent: { bgm: [], sfx: [] }, basePaths: {}, showHidden: false,
     dur: new Map(), feat: new Map(), score: new Map(), featCache: {}, anaToken: 0, sortKey: 'name',
     infoOpen: false, featOpen: false, theme: 'dark',
+    cols: null, subCols: null,
     playerMode: 'bottom',
     undo: [], redo: [],
     dirty: false, saveTimer: null, saving: false,
@@ -654,7 +695,7 @@
       localStorage.setItem('bgm-tagger-ui', JSON.stringify({
         catFilter: state.catFilter, facet: state.facet, playerMode: state.playerMode, recent: state.recent, basePaths: state.basePaths,
         autoNext: $('optAutoNext').checked, playNext: $('optPlayNext').checked, vol: $('vol').value,
-        analyze: $('optAnalyze').checked, sfxSec: $('optSfxSec').value, sortKey: state.sortKey, infoOpen: state.infoOpen, featOpen: state.featOpen, theme: state.theme,
+        analyze: $('optAnalyze').checked, sfxSec: $('optSfxSec').value, sortKey: state.sortKey, infoOpen: state.infoOpen, featOpen: state.featOpen, theme: state.theme, cols: state.cols, subCols: state.subCols,
       }));
     } catch (e) {}
   }
@@ -675,6 +716,8 @@
       if (['name', 'int', 'bright', 'bpm', 'dur'].includes(u.sortKey)) state.sortKey = u.sortKey;
       state.infoOpen = !!u.infoOpen; state.featOpen = !!u.featOpen;
       if (['dark', 'light', 'auto'].includes(u.theme)) state.theme = u.theme;
+      if (Array.isArray(u.cols)) state.cols = u.cols.filter(c => COL_DEF[c]);
+      if (Array.isArray(u.subCols)) state.subCols = u.subCols.filter(c => SUB_DEF[c]);
     } catch (e) {}
   }
   function persistSources() {
@@ -1597,6 +1640,7 @@
         const f = todo[i++];
         try {
           const file = f.file || await f.handle.getFile();
+          f.size = file.size; f.mtime = file.lastModified;
           const key = f.path + '|' + file.size + '|' + file.lastModified;
           let m = state.metaCache[key];
           if (!m) { m = await readMeta(file).catch(() => ({})); state.metaCache[key] = m; }
@@ -1810,6 +1854,10 @@
     if (k === 'bpm') { const ft = state.feat.get(f.path); return ft ? ft.bpm : null; }
     const sc = state.score.get(f.path); return sc ? sc[k] : null;
   }
+  const sizeOf = f => f.size ?? (f.file ? f.file.size : null);
+  const mtimeOf = f => f.mtime ?? (f.file ? f.file.lastModified : null);
+  const fmtSize = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : n < 1024 ** 3 ? (n / 1024 / 1024).toFixed(1) + ' MB' : (n / 1024 ** 3).toFixed(2) + ' GB';
+  const fmtDate = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0'); };
   const fmtDur = s => s == null ? '' : s < 10 ? s.toFixed(1) + ' 秒' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
   let regroupTimer = 0;
@@ -1827,7 +1875,13 @@
     const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
     const part = k => m[k] ? '<i>' + esc(m[k]) + '</i>' : '<i class="dv">' + META_DEFAULT[k] + '</i>';
     const ed = state.data.meta[f.path] ? '<i class="ed" title="資訊已在工具內修改">已修改</i>　' : '';
-    return ed + part('artist') + ' — ' + part('album') + (state.facet === 'folder' ? '' : '　·　' + esc(dir));
+    const sc = state.subCols || SUB_DEFAULT;
+    const parts = [];
+    for (const k of sc) {
+      if (k === 'meta') parts.push(part('artist') + ' — ' + part('album'));
+      else if (k === 'dir' && state.facet !== 'folder') parts.push(esc(dir || '（根目錄）'));
+    }
+    return ed + parts.join('　·　');
   }
   function updateRowMeta(path) {
     if (!state.indexMap.has(path)) return;
@@ -1836,6 +1890,8 @@
       if (!f || f.path !== path) continue;
       const sp = el.querySelector('.title > span');
       if (sp) sp.innerHTML = subLine(f);
+      const sz = el.querySelector('.c-size');
+      if (sz) sz.textContent = fmtSize(sizeOf(f));
       const b = el.querySelector('.title b');
       const m = effMeta(f);
       if (b && m.title) b.lastChild.textContent = m.title;
@@ -2035,6 +2091,22 @@
       (state.facet === 'folder' && !d.key.startsWith(SONGS_SRC) ? '<button data-gcopy="' + esc(d.key) + '" title="複製這個資料夾在電腦上的位置">複製位置</button>' : '') +
       '<button data-gsel="' + esc(d.key) + '" title="展開並選取這裡的全部歌曲">選取</button></div>';
   }
+  function colsHtml(f, c, g, tags, chips) {
+    const cols = state.cols || COL_DEFAULT;
+    let h = '';
+    const sk = state.sortKey;
+    if ((sk === 'int' || sk === 'bright' || sk === 'bpm') && !cols.includes(sk)) h += '<span class="sortb">' + sortBadge(f) + '</span>';
+    for (const k of cols) {
+      if (k === 'type') h += '<span class="col c-type">' + esc(extOf(f.name).toUpperCase()) + '</span>';
+      else if (k === 'dur') h += '<span class="col dur">' + fmtDur(state.dur.get(f.path)) + '</span>';
+      else if (k === 'size') h += '<span class="col c-size">' + fmtSize(sizeOf(f)) + '</span>';
+      else if (k === 'bpm') { const ft = state.feat.get(f.path); h += '<span class="col c-bpm" title="BPM">' + (ft ? ft.bpm + ' BPM' : '') + '</span>'; }
+      else if (k === 'int' || k === 'bright') { const sc = state.score.get(f.path); h += '<span class="col c-' + k + '" title="' + COL_DEF[k][0] + '">' + (sc ? (k === 'int' ? '激 ' : '亮 ') + sc[k] : '') + '</span>'; }
+      else if (k === 'cat') h += '<span class="catb ' + (c || 'unset') + '">' + (c ? SET_LABEL[c] + (g ? ' › ' + esc(g) : '') : '未指定') + '</span>';
+      else if (k === 'tags') h += '<div class="chips" title="' + esc(tags.join('、')) + '">' + chips + '</div>';
+    }
+    return h;
+  }
   function sortBadge(f) {
     const k = state.sortKey;
     if (k === 'name' || k === 'dur') return '';
@@ -2049,9 +2121,7 @@
     const m = effMeta(f);
     return '<div class="row" data-i="' + i + '" style="top:' + top + 'px;padding-left:' + (indentOf(depth) + (state.facet === 'none' ? 0 : 22)) + 'px">' +
       '<div class="title"><b>' + (f.path === state.curPath ? IC.note : '') + '<span>' + esc(m.title || baseName(f.name)) + '</span></b><span>' + subLine(f) + '</span></div>' +
-      '<span class="dur">' + sortBadge(f) + fmtDur(state.dur.get(f.path)) + '</span>' +
-      '<span class="catb ' + (c || 'unset') + '">' + (c ? SET_LABEL[c] + (g ? ' › ' + esc(g) : '') : '未指定') + '</span>' +
-      '<div class="chips" title="' + esc(tags.join('、')) + '">' + chips + '</div></div>';
+      colsHtml(f, c, g, tags, chips) + '</div>';
   }
 
   function renderList() {
@@ -2230,13 +2300,22 @@
     const sm = t.length === 1 ? shownMeta(t[0]) : null;
     const anyEdited = t.some(f => state.data.meta[f.path]);
     h += '<details class="ins-d" id="dInfo"' + (state.infoOpen ? ' open' : '') + '><summary>' + IC.chev + '資訊<span class="sumtxt">' +
-      (sm ? esc(sm.artist + ' — ' + sm.album) : '標題、作者、專輯') + (anyEdited ? '・已修改' : '') + '</span></summary>';
+      (sm ? esc(sm.artist + ' — ' + sm.album) + (sizeOf(t[0]) != null ? '・' + fmtSize(sizeOf(t[0])) : '') : '標題、作者、專輯、檔案大小') + (anyEdited ? '・已修改' : '') + '</span></summary>';
     for (const k of META_FIELDS) {
       const vals = new Set(t.map(f => shownMeta(f)[k]));
       const mixed = vals.size > 1;
       const edited = t.some(f => state.data.meta[f.path] && k in state.data.meta[f.path]);
       const ph = mixed ? '（多個不同值，留空表示不修改）' : '';
       h += '<div class="field"><label>' + META_LABEL[k] + '</label><input type="text" data-meta="' + k + '" data-mixed="' + (mixed ? 1 : 0) + '" class="' + (edited ? 'edited' : '') + '" value="' + (mixed ? '' : esc([...vals][0])) + '" placeholder="' + esc(ph) + '"></div>';
+    }
+    if (t.length === 1) {
+      const f = t[0];
+      h += '<div class="fl fileinfo">類型 <b>' + esc(extOf(f.name).toUpperCase() || '—') + '</b>・大小 <b>' + (fmtSize(sizeOf(f)) || '讀取中…') + '</b>' + (mtimeOf(f) ? '・修改日期 <b>' + fmtDate(mtimeOf(f)) + '</b>' : '') + '</div>';
+    } else {
+      const sizes = t.map(sizeOf);
+      const known = sizes.filter(x => x != null);
+      const types = Array.from(new Set(t.map(f => extOf(f.name).toUpperCase()))).slice(0, 5).join('、');
+      h += '<div class="fl fileinfo">共 <b>' + t.length + '</b> 首・總大小 <b>' + (known.length ? fmtSize(known.reduce((x, y) => x + y, 0)) : '讀取中…') + '</b>' + (known.length < sizes.length && known.length ? '（部分）' : '') + '・類型 ' + esc(types) + '</div>';
     }
     h += '<div class="metabar" id="metaBar"><button class="primary" data-metasave="1" title="Enter">儲存</button><button data-metacancel="1" title="Esc">取消</button></div>';
     if (anyEdited) h += '<button class="revert" data-metarevert="1">還原為檔案內建的資訊</button>';
@@ -2914,6 +2993,35 @@
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
   $('btnHelp').onclick = () => $('dlgHelp').showModal();
+  function renderColsDlg() {
+    const sub = state.subCols, cols = state.cols;
+    $('colsSub').innerHTML = Object.keys(SUB_DEF).map(k => '<div class="colrow' + (sub.includes(k) ? '' : ' off') + '"><label><input type="checkbox" data-subcol="' + k + '"' + (sub.includes(k) ? ' checked' : '') + '>' + SUB_DEF[k][0] + (SUB_DEF[k][1] ? ' <small>' + SUB_DEF[k][1] + '</small>' : '') + '</label></div>').join('');
+    const order = cols.concat(COL_ORDER_ALL.filter(k => !cols.includes(k)));
+    $('colsMain').innerHTML = order.map(k => {
+      const on = cols.includes(k), i = cols.indexOf(k);
+      return '<div class="colrow' + (on ? '' : ' off') + '"><label><input type="checkbox" data-col="' + k + '"' + (on ? ' checked' : '') + '>' + COL_DEF[k][0] + (COL_DEF[k][1] ? ' <small>' + COL_DEF[k][1] + '</small>' : '') + '</label>' +
+        '<button class="mini-btn" data-colmv="' + k + '" data-d="-1" title="往左（上移）"' + (on && i > 0 ? '' : ' disabled') + '>↑</button>' +
+        '<button class="mini-btn" data-colmv="' + k + '" data-d="1" title="往右（下移）"' + (on && i < cols.length - 1 ? '' : ' disabled') + '>↓</button></div>';
+    }).join('');
+  }
+  function colsChanged() { saveUi(); renderColsDlg(); renderWindow(true); }
+  $('btnCols').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
+  $('btnColsReset').onclick = () => { state.cols = COL_DEFAULT.slice(); state.subCols = SUB_DEFAULT.slice(); colsChanged(); };
+  $('dlgCols').addEventListener('change', e => {
+    const c = e.target.dataset.col, s = e.target.dataset.subcol;
+    if (c) state.cols = e.target.checked ? state.cols.concat(c) : state.cols.filter(x => x !== c);
+    if (s) state.subCols = e.target.checked ? Object.keys(SUB_DEF).filter(x => x === s || state.subCols.includes(x)) : state.subCols.filter(x => x !== s);
+    colsChanged();
+  });
+  $('dlgCols').addEventListener('click', e => {
+    const mv = e.target.closest('[data-colmv]');
+    if (!mv) return;
+    const k = mv.dataset.colmv, d = +mv.dataset.d, arr = state.cols.slice(), i = arr.indexOf(k), j = i + d;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    state.cols = arr;
+    colsChanged();
+  });
   // 深色／淺色
   const sysDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function effectiveTheme() { return state.theme === 'auto' ? (sysDark && !sysDark.matches ? 'light' : 'dark') : state.theme; }
@@ -3028,6 +3136,8 @@
   /* ---------- 啟動 ---------- */
   async function init() {
     loadUi();
+    if (!state.cols) state.cols = COL_DEFAULT.slice();
+    if (!state.subCols) state.subCols = SUB_DEFAULT.slice();
     applyTheme();
     updateAutoBtn();
     ensureTags();
